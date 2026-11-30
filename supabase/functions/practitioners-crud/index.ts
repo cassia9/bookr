@@ -58,30 +58,43 @@ function validateCreateRequest(data: any): CreatePractitionerRequest {
   }
 }
 
-function validateUpdateRequest(data: any): UpdatePractitionerRequest {
-  if (!data.practitioner_id || typeof data.practitioner_id !== "string") {
+function validateUpdateRequest(data: unknown): UpdatePractitionerRequest {
+  if (!data || typeof data !== "object" || Array.isArray(data)) {
+    throw new Error("Request body must be an object")
+  }
+
+  const payload = data as Record<string, unknown>
+
+  if (!payload.practitioner_id || typeof payload.practitioner_id !== "string") {
     throw new Error("Practitioner ID is required")
   }
 
-  if (data.name !== undefined && (typeof data.name !== "string" || data.name.trim() === "")) {
+  if (payload.name !== undefined && (typeof payload.name !== "string" || payload.name.trim() === "")) {
     throw new Error("Name must be non-empty")
   }
 
-  if (data.color_hex !== undefined && !isValidHexColor(data.color_hex)) {
+  if (payload.color_hex !== undefined && (typeof payload.color_hex !== "string" || !isValidHexColor(payload.color_hex))) {
     throw new Error("Color must be a valid HEX value (#RRGGBB)")
   }
 
-  if (data.service_ids !== undefined && (!Array.isArray(data.service_ids) || data.service_ids.length === 0)) {
+  if (
+    payload.service_ids !== undefined
+    && (
+      !Array.isArray(payload.service_ids)
+      || payload.service_ids.length === 0
+      || !payload.service_ids.every((serviceId) => typeof serviceId === "string")
+    )
+  ) {
     throw new Error("At least one service must be assigned")
   }
 
   return {
-    practitioner_id: data.practitioner_id,
-    name: data.name?.trim(),
-    color_hex: data.color_hex,
-    bio: typeof data.bio === "string" ? data.bio.trim() : undefined,
-    photo_url: data.photo_url,
-    service_ids: data.service_ids,
+    practitioner_id: payload.practitioner_id,
+    name: typeof payload.name === "string" ? payload.name.trim() : undefined,
+    color_hex: typeof payload.color_hex === "string" ? payload.color_hex : undefined,
+    bio: typeof payload.bio === "string" ? payload.bio.trim() : undefined,
+    photo_url: typeof payload.photo_url === "string" ? payload.photo_url : undefined,
+    service_ids: Array.isArray(payload.service_ids) ? payload.service_ids as string[] : undefined,
   }
 }
 
