@@ -37,7 +37,6 @@ export async function initializeLineBooking(liffId: string): Promise<LineBooking
 
     const url = new URL(window.location.href)
     const enteredFromLine = liff.isInClient()
-      || Boolean(liff.getContext())
       || hasLineRedirectMarker(url)
       || /\bLine\//i.test(navigator.userAgent)
 
