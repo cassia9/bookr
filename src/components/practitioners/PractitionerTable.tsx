@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
-import { MoreVertical, Trash2, Calendar, Eye, Edit2 } from 'lucide-react'
+import { MoreVertical, Trash2 } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { cn } from '@/lib/cn'
 import { callPractitionersAPI } from '@/lib/practitioner-api'
@@ -12,13 +12,24 @@ interface Practitioner {
   active: boolean
   bookingCount?: number
   serviceCount?: number
+  workingDays?: number[]
+  hasCustomSchedule?: boolean
+}
+
+const WEEKDAY_LABELS: Record<number, string> = {
+  1: '一',
+  2: '二',
+  3: '三',
+  4: '四',
+  5: '五',
+  6: '六',
+  7: '日',
 }
 
 interface PractitionerTableProps {
   searchTerm: string
   filterStatus: 'all' | 'active' | 'inactive'
   onEdit: (id: string) => void
-  onManageLeaves: (id: string) => void
   onViewDetails: (practitioner: Practitioner) => void
   onRefresh: () => void
 }
@@ -27,7 +38,6 @@ export default function PractitionerTable({
   searchTerm,
   filterStatus,
   onEdit,
-  onManageLeaves,
   onViewDetails,
   onRefresh,
 }: PractitionerTableProps) {
@@ -36,7 +46,6 @@ export default function PractitionerTable({
   const [openMenuId, setOpenMenuId] = useState<string | null>(null)
   const [deleteConfirmPractitionerId, setDeleteConfirmPractitionerId] = useState<string | null>(null)
   const [deleteConfirmPractitioner, setDeleteConfirmPractitioner] = useState<Practitioner | null>(null)
-  const [menuPosition, setMenuPosition] = useState<'top' | 'bottom'>('bottom')
   const [menuCoords, setMenuCoords] = useState<{ x: number; y: number } | null>(null)
   const [userIsAdmin, setUserIsAdmin] = useState(false)
   const menuButtonRef = useRef<HTMLButtonElement | null>(null)
@@ -112,6 +121,17 @@ export default function PractitionerTable({
 
       if (error) throw error
 
+      const practitionerIds = (data || []).map((practitioner) => practitioner.id)
+      const { data: schedules, error: schedulesError } = practitionerIds.length > 0
+        ? await supabase
+          .from('practitioner_weekly_schedules')
+          .select('practitioner_id, weekday, is_working')
+          .in('practitioner_id', practitionerIds)
+          .order('weekday', { ascending: true })
+        : { data: [], error: null }
+
+      if (schedulesError) throw schedulesError
+
       // 為每個老師計算預約數和課程數
       const practitionersWithStats = await Promise.all(
         (data || []).map(async (p) => {
@@ -130,6 +150,10 @@ export default function PractitionerTable({
             ...p,
             bookingCount: bookingCount || 0,
             serviceCount: serviceCount || 0,
+            workingDays: (schedules || [])
+              .filter((schedule) => schedule.practitioner_id === p.id && schedule.is_working)
+              .map((schedule) => schedule.weekday),
+            hasCustomSchedule: (schedules || []).some((schedule) => schedule.practitioner_id === p.id),
           }
         })
       )
@@ -208,7 +232,7 @@ export default function PractitionerTable({
     <div className="w-full h-full overflow-x-auto p-6">
       <div className="bg-white rounded-xl shadow-lg border-0">
         <div className="overflow-hidden">
-          <table className="w-full border-collapse">
+          <table className="w-full min-w-[760px] border-collapse">
           <thead>
             <tr className="bg-slate-50 border-b border-slate-200/50">
             <th className="px-6 py-3 text-left text-xs font-semibold text-text-primary">
@@ -216,6 +240,9 @@ export default function PractitionerTable({
             </th>
             <th className="px-6 py-3 text-left text-xs font-semibold text-text-primary">
               課程
+            </th>
+            <th className="px-6 py-3 text-left text-xs font-semibold text-text-primary">
+              排班日
             </th>
             <th className="px-6 py-3 text-left text-xs font-semibold text-text-primary">
               預約數
@@ -263,6 +290,29 @@ export default function PractitionerTable({
                 </span>
               </td>
 
+              {/* 固定排班日 */}
+              <td className="px-6 py-4 text-sm text-text-primary">
+                {practitioner.hasCustomSchedule ? (
+                  practitioner.workingDays && practitioner.workingDays.length > 0 ? (
+                    <div className="flex flex-wrap gap-1" aria-label="固定排班日">
+                      {practitioner.workingDays.map((weekday) => (
+                        <span
+                          key={weekday}
+                          className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-slate-100 text-xs font-semibold text-slate-700"
+                          title={`週${WEEKDAY_LABELS[weekday]}`}
+                        >
+                          {WEEKDAY_LABELS[weekday]}
+                        </span>
+                      ))}
+                    </div>
+                  ) : (
+                    <span className="text-xs font-medium text-rose-500">未安排固定班</span>
+                  )
+                ) : (
+                  <span className="text-xs text-text-secondary">沿用店家營業日</span>
+                )}
+              </td>
+
               {/* 預約數 */}
               <td className="px-6 py-4 text-sm text-text-primary">
                 <span className="font-semibold">
@@ -298,14 +348,13 @@ export default function PractitionerTable({
                       const button = e.currentTarget
                       const rect = button.getBoundingClientRect()
                       // 計算菜單位置：右對齐到按鈕
-                      const menuWidth = 192 // w-48 = 192px
+                      const menuWidth = 128 // w-32 = 128px
                       const shouldShowAbove = rect.top > 250
                       const x = Math.max(8, rect.right - menuWidth) // 確保不會超過屏幕左邊，保留 8px 邊距
                       const y = shouldShowAbove ? rect.top - 8 : rect.bottom + 8
 
                       console.log('Menu clicked:', { rect: { top: rect.top, right: rect.right, bottom: rect.bottom }, x, y, shouldShowAbove })
 
-                      setMenuPosition(shouldShowAbove ? 'top' : 'bottom')
                       setMenuCoords({ x, y })
                       setOpenMenuId(
                         openMenuId === practitioner.id ? null : practitioner.id
@@ -319,23 +368,12 @@ export default function PractitionerTable({
                   {/* 菜單使用 Portal 渲染 */}
                   {openMenuId === practitioner.id && menuCoords && createPortal(
                     <div
-                      className="fixed w-48 bg-white border border-slate-200 rounded-lg shadow-xl z-40"
+                      className="fixed w-32 bg-white border border-slate-200 rounded-lg shadow-xl z-40"
                       style={{
                         left: `${menuCoords.x}px`,
                         top: `${menuCoords.y}px`,
                       }}
                     >
-                      <button
-                        onClick={() => {
-                          onManageLeaves(practitioner.id)
-                          setOpenMenuId(null)
-                        }}
-                        className="w-full text-left px-4 py-2 text-sm text-text-primary hover:bg-surface-secondary flex items-center gap-2"
-                      >
-                        <Calendar className="w-4 h-4" />
-                        管理休假
-                      </button>
-                      <div className="border-t border-slate-200 my-1" />
                       <button
                         onClick={() => {
                           setDeleteConfirmPractitionerId(practitioner.id)
