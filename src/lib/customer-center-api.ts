@@ -12,7 +12,6 @@ export interface CustomerCenterBooking {
   startTime: string
   endTime: string
   status: CustomerBookingStatus
-  price: number
   service: {
     id: string
     name: string
@@ -75,7 +74,7 @@ export type CustomerCenterLoadResult =
   | { kind: 'ready'; data: CustomerCenterData; session: LineBookingSession }
   | { kind: 'outside_line'; storeName: string }
   | { kind: 'unlinked'; storeName: string }
-  | { kind: 'unavailable'; message: string }
+  | { kind: 'unavailable'; reason: 'invalid' | 'not_found' | 'not_configured' | 'line' | 'expired' | 'data' }
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -91,7 +90,7 @@ async function functionErrorData(error: unknown): Promise<FunctionErrorData | nu
 
 export async function loadCustomerCenter(storeId: string): Promise<CustomerCenterLoadResult> {
   if (!uuidPattern.test(storeId)) {
-    return { kind: 'unavailable', message: '無效的客戶中心連結' }
+    return { kind: 'unavailable', reason: 'invalid' }
   }
 
   const { data: store, error: storeError } = await supabase
@@ -101,10 +100,10 @@ export async function loadCustomerCenter(storeId: string): Promise<CustomerCente
     .maybeSingle()
 
   if (storeError || !store || !store.booking_enabled) {
-    return { kind: 'unavailable', message: '找不到此店家的客戶中心' }
+    return { kind: 'unavailable', reason: 'not_found' }
   }
   if (!store.liff_id) {
-    return { kind: 'unavailable', message: '店家尚未完成 LINE 客戶中心設定' }
+    return { kind: 'unavailable', reason: 'not_configured' }
   }
 
   const session = await initializeLineBooking(store.liff_id)
@@ -112,7 +111,7 @@ export async function loadCustomerCenter(storeId: string): Promise<CustomerCente
     return { kind: 'outside_line', storeName: store.name }
   }
   if (session.status !== 'connected') {
-    return { kind: 'unavailable', message: 'LINE 登入暫時無法使用，請稍後再試' }
+    return { kind: 'unavailable', reason: 'line' }
   }
 
   const idToken = getCurrentLineIdToken() || session.idToken
@@ -127,9 +126,9 @@ export async function loadCustomerCenter(storeId: string): Promise<CustomerCente
       return { kind: 'unlinked', storeName: store.name }
     }
     if (detail?.code === 'LINE_TOKEN_REJECTED') {
-      return { kind: 'unavailable', message: 'LINE 登入已失效，請關閉後重新開啟' }
+      return { kind: 'unavailable', reason: 'expired' }
     }
-    return { kind: 'unavailable', message: '暫時無法讀取客戶資料，請稍後再試' }
+    return { kind: 'unavailable', reason: 'data' }
   }
 
   return { kind: 'ready', data, session }
