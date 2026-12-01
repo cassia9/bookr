@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { format, isAfter, parseISO } from 'date-fns'
-import { zhTW } from 'date-fns/locale/zh-TW'
 import {
   CalendarDays,
   CheckCircle2,
@@ -16,6 +15,7 @@ import {
   UserRound,
 } from 'lucide-react'
 import Button from '../../components/ui/Button'
+import Select from '../../components/ui/Select'
 import Spinner from '../../components/ui/Spinner'
 import { cn } from '../../lib/cn'
 import {
@@ -24,27 +24,62 @@ import {
   type CustomerCenterLoadResult,
   type CustomerCenterVoucher,
 } from '../../lib/customer-center-api'
+import {
+  publicLanguageOptions,
+  usePublicI18n,
+  type PublicLocale,
+  type PublicMessageKey,
+} from '../../lib/public-i18n'
 
-const statusMeta = {
-  pending: { label: '等待確認', className: 'bg-[#F4E9D8] text-[#8A6737]' },
-  confirmed: { label: '已確認', className: 'bg-[#E8F7CB] text-[#56811D]' },
-  completed: { label: '已完成', className: 'bg-slate-100 text-slate-600' },
-  cancelled: { label: '已取消', className: 'bg-rose-50 text-rose-500' },
-  no_show: { label: '未到店', className: 'bg-slate-100 text-slate-500' },
-} satisfies Record<CustomerCenterBooking['status'], { label: string; className: string }>
+type PublicI18n = ReturnType<typeof usePublicI18n>
 
-function dateTime(value: string) {
-  return format(parseISO(value), 'M 月 d 日（EEE）HH:mm', { locale: zhTW })
+const statusClassName = {
+  pending: 'bg-[#F4E9D8] text-[#8A6737]',
+  confirmed: 'bg-[#E8F7CB] text-[#56811D]',
+  completed: 'bg-slate-100 text-slate-600',
+  cancelled: 'bg-rose-50 text-rose-500',
+  no_show: 'bg-slate-100 text-slate-500',
+} satisfies Record<CustomerCenterBooking['status'], string>
+
+const statusMessageKey = {
+  pending: 'center.status.pending',
+  confirmed: 'center.status.confirmed',
+  completed: 'center.status.completed',
+  cancelled: 'center.status.cancelled',
+  no_show: 'center.status.noShow',
+} satisfies Record<CustomerCenterBooking['status'], PublicMessageKey>
+
+const unavailableMessageKey = {
+  invalid: 'center.unavailable.invalid',
+  not_found: 'center.unavailable.notFound',
+  not_configured: 'center.unavailable.notConfigured',
+  line: 'center.unavailable.line',
+  expired: 'center.unavailable.expired',
+  data: 'center.unavailable.data',
+} satisfies Record<Extract<CustomerCenterLoadResult, { kind: 'unavailable' }>['reason'], PublicMessageKey>
+
+function bookingPath(storeId: string, locale: PublicLocale) {
+  return `/book/${storeId}?lang=${locale}`
 }
 
-function BookingCard({ booking }: { booking: CustomerCenterBooking }) {
-  const status = statusMeta[booking.status]
+function datePattern(locale: PublicLocale, includeYear = false) {
+  if (locale === 'en') return includeYear ? 'MMM d, yyyy (EEE) HH:mm' : 'MMM d (EEE) HH:mm'
+  if (locale === 'ja') return includeYear ? 'yyyy年M月d日（EEE）HH:mm' : 'M月d日（EEE）HH:mm'
+  return includeYear ? 'yyyy 年 M 月 d 日（EEE）HH:mm' : 'M 月 d 日（EEE）HH:mm'
+}
+
+function dateTime(value: string, i18n: PublicI18n) {
+  return format(parseISO(value), datePattern(i18n.locale), { locale: i18n.dateLocale })
+}
+
+function BookingCard({ booking, i18n }: { booking: CustomerCenterBooking; i18n: PublicI18n }) {
+  const { t } = i18n
   return (
     <article className="rounded-[28px] border border-slate-200 bg-white p-5 shadow-sm">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <span className={cn('inline-flex rounded-full px-2.5 py-1 text-[11px] font-semibold', status.className)}>
-            {status.label}
+          <span className={cn('inline-flex rounded-full px-2.5 py-1 text-[11px] font-semibold', statusClassName[booking.status])}>
+            {t(statusMessageKey[booking.status])}
           </span>
           <h3 className="mt-3 truncate text-lg font-semibold text-slate-900">{booking.service.name}</h3>
         </div>
@@ -53,20 +88,22 @@ function BookingCard({ booking }: { booking: CustomerCenterBooking }) {
         </div>
       </div>
       <div className="mt-4 space-y-2.5 text-sm text-slate-600">
-        <p className="flex items-center gap-2"><Clock3 size={15} className="text-slate-400" /> {dateTime(booking.startTime)}</p>
+        <p className="flex items-center gap-2"><Clock3 size={15} className="text-slate-400" /> {dateTime(booking.startTime, i18n)}</p>
         <p className="flex items-center gap-2"><UserRound size={15} className="text-slate-400" /> {booking.practitioner.name}</p>
       </div>
       {booking.voucher && (
         <div className="mt-4 flex items-center gap-2 rounded-2xl bg-[#F7FAF1] px-3.5 py-3 text-xs font-medium text-[#64852E]">
           <TicketCheck size={15} />
-          {booking.voucher.status === 'redeemed' ? '已使用' : '已保留'}「{booking.voucher.productName}」1 堂
+          {booking.voucher.status === 'redeemed' ? t('center.voucher.redeemed') : t('center.voucher.reserved')}
+          {' '}「{booking.voucher.productName}」 {t('common.lessons', { count: 1 })}
         </div>
       )}
     </article>
   )
 }
 
-function VoucherCard({ voucher }: { voucher: CustomerCenterVoucher }) {
+function VoucherCard({ voucher, i18n }: { voucher: CustomerCenterVoucher; i18n: PublicI18n }) {
+  const { t, dateLocale, locale } = i18n
   const expired = Boolean(voucher.expiresOn && voucher.expiresOn < new Date().toLocaleDateString('en-CA'))
   const unavailable = voucher.status === 'voided' || expired
   const available = voucher.items.reduce((sum, item) => sum + item.availableQuantity, 0)
@@ -83,7 +120,9 @@ function VoucherCard({ voucher }: { voucher: CustomerCenterVoucher }) {
           <p className="text-[10px] font-semibold tracking-[0.18em] text-slate-400">BOOKR PASS</p>
           <h3 className="mt-1.5 text-lg font-semibold text-slate-900">{voucher.productName}</h3>
           <p className="mt-1 font-mono text-sm font-semibold text-[#64852E]">
-            {unavailable ? (voucher.status === 'voided' ? '已作廢' : '已到期') : `還有 ${available} 堂可用`}
+            {unavailable
+              ? (voucher.status === 'voided' ? t('center.voucher.voided') : t('center.voucher.expired'))
+              : t('center.voucher.available', { count: available })}
           </p>
         </div>
         <Gift size={22} className={unavailable ? 'text-slate-300' : 'text-[#75A438]'} />
@@ -99,10 +138,10 @@ function VoucherCard({ voucher }: { voucher: CustomerCenterVoucher }) {
               <div className="mb-1.5 flex items-center justify-between gap-3 text-sm">
                 <span className="truncate text-slate-600">{item.serviceName}</span>
                 <span className="shrink-0 font-mono font-semibold text-slate-800">
-                  {item.availableQuantity} / {item.totalQuantity} 堂
+                  {t('common.lessons', { count: `${item.availableQuantity} / ${item.totalQuantity}` })}
                 </span>
               </div>
-              <div className="flex gap-1" aria-label={`已使用 ${used} 堂，已預約 ${item.reservedQuantity} 堂`}>
+              <div className="flex gap-1" aria-label={t('center.voucher.progress', { used, reserved: item.reservedQuantity })}>
                 {Array.from({ length: item.totalQuantity }, (_, index) => (
                   <span
                     key={index}
@@ -123,29 +162,59 @@ function VoucherCard({ voucher }: { voucher: CustomerCenterVoucher }) {
       </div>
 
       <div className="mt-4 flex justify-between border-t border-slate-200 pt-3 text-xs text-slate-400">
-        <span>購買日 {voucher.purchasedOn}</span>
-        <span>{voucher.expiresOn ? `有效至 ${voucher.expiresOn}` : '永久有效'}</span>
+        <span>{t('center.voucher.purchaseDate', {
+          date: format(parseISO(voucher.purchasedOn), locale === 'en' ? 'MMM d, yyyy' : 'yyyy/MM/dd', { locale: dateLocale }),
+        })}</span>
+        <span>{voucher.expiresOn
+          ? t('center.voucher.expires', {
+              date: format(parseISO(voucher.expiresOn), locale === 'en' ? 'MMM d, yyyy' : 'yyyy/MM/dd', { locale: dateLocale }),
+            })
+          : t('center.voucher.neverExpires')}</span>
       </div>
     </article>
   )
 }
 
-function MessageState({ result, storeId }: { result: Exclude<CustomerCenterLoadResult, { kind: 'ready' }>; storeId: string }) {
+function MessageState({
+  result,
+  storeId,
+  i18n,
+}: {
+  result: Exclude<CustomerCenterLoadResult, { kind: 'ready' }>
+  storeId: string
+  i18n: PublicI18n
+}) {
+  const navigate = useNavigate()
+  const { locale, setLocale, t } = i18n
   const isOutside = result.kind === 'outside_line'
   const isUnlinked = result.kind === 'unlinked'
   const title = isUnlinked
-    ? '尚未連結客戶資料'
+    ? t('center.unlinked.title')
     : isOutside
-      ? '請從 LINE 開啟'
-      : '客戶中心暫時無法開啟'
+      ? t('center.outside.title')
+      : t('center.unavailable.title')
   const message = isOutside
-    ? '為了保護您的預約資料，請從店家 LINE 官方帳號開啟客戶中心。'
+    ? t('center.outside.message')
     : isUnlinked
-      ? '目前的 LINE 帳號還沒有連結客戶資料，完成一次 LINE 預約後即可查看。'
-      : result.message
+      ? t('center.unlinked.message')
+      : t(unavailableMessageKey[result.reason])
+
+  function handleLater() {
+    if (window.history.length > 1) window.history.back()
+    else navigate(bookingPath(storeId, locale), { replace: true })
+  }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#F7F8F5] px-6 py-12">
+    <main className="relative flex min-h-screen items-center justify-center bg-[#F7F8F5] px-6 py-20">
+      <div className="absolute right-4 top-[max(16px,env(safe-area-inset-top))] w-36">
+        <Select
+          value={locale}
+          onChange={value => value && setLocale(value as PublicLocale)}
+          options={publicLanguageOptions}
+          placeholder={t('language.label')}
+          ariaLabel={t('language.label')}
+        />
+      </div>
       <div className="w-full max-w-sm rounded-[32px] border border-slate-200 bg-white p-7 text-center shadow-sm">
         <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-3xl bg-[#EFF6E3] text-[#6F9D2D]">
           {isUnlinked ? <UserRound size={25} /> : <ShieldCheck size={25} />}
@@ -153,9 +222,18 @@ function MessageState({ result, storeId }: { result: Exclude<CustomerCenterLoadR
         <h1 className="mt-5 text-xl font-semibold text-slate-900">{title}</h1>
         <p className="mt-2 text-sm leading-6 text-slate-500">{message}</p>
         {isUnlinked && (
-          <Link to={`/book/${storeId}`} className="mt-5 block">
-            <Button className="w-full">前往預約 <ChevronRight size={16} /></Button>
-          </Link>
+          <>
+            <div className="mt-4 rounded-2xl bg-[#F7FAF1] px-4 py-3 text-left text-xs leading-5 text-[#64852E]">
+              <span className="font-semibold">LINE</span>
+              <span className="ml-2">{t('center.unlinked.help')}</span>
+            </div>
+            <Link to={bookingPath(storeId, locale)} className="mt-5 block">
+              <Button className="w-full">{t('center.unlinked.bind')} <ChevronRight size={16} /></Button>
+            </Link>
+            <Button variant="secondary" className="mt-2 w-full" onClick={handleLater}>
+              {t('center.unlinked.later')}
+            </Button>
+          </>
         )}
       </div>
     </main>
@@ -164,6 +242,8 @@ function MessageState({ result, storeId }: { result: Exclude<CustomerCenterLoadR
 
 export default function CustomerCenterPage() {
   const { storeId = '' } = useParams<{ storeId: string }>()
+  const i18n = usePublicI18n()
+  const { locale, setLocale, t } = i18n
   const [result, setResult] = useState<CustomerCenterLoadResult | null>(null)
   const [activeTab, setActiveTab] = useState<'bookings' | 'vouchers'>('bookings')
 
@@ -191,9 +271,14 @@ export default function CustomerCenterPage() {
   }, [result])
 
   if (!result) {
-    return <div className="flex min-h-screen items-center justify-center bg-[#F7F8F5]"><Spinner size="lg" /></div>
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-[#F7F8F5] px-6 text-center">
+        <Spinner size="lg" />
+        <p className="text-sm text-slate-500">{t('center.loading')}</p>
+      </div>
+    )
   }
-  if (result.kind !== 'ready') return <MessageState result={result} storeId={storeId} />
+  if (result.kind !== 'ready') return <MessageState result={result} storeId={storeId} i18n={i18n} />
 
   const vouchers = result.data.vouchers
   const activeVoucherCount = vouchers.filter(voucher => (
@@ -206,6 +291,15 @@ export default function CustomerCenterPage() {
     <div className="min-h-screen bg-[#F7F8F5] pb-10 text-slate-900">
       <header className="bg-[#1F211C] px-5 pb-8 pt-[max(24px,env(safe-area-inset-top))] text-white">
         <div className="mx-auto max-w-lg">
+          <div className="mb-4 ml-auto w-36">
+            <Select
+              value={locale}
+              onChange={value => value && setLocale(value as PublicLocale)}
+              options={publicLanguageOptions}
+              placeholder={t('language.label')}
+              ariaLabel={t('language.label')}
+            />
+          </div>
           <div className="flex items-center justify-between">
             <div className="flex min-w-0 items-center gap-3">
               {result.data.store.logoUrl ? (
@@ -215,14 +309,14 @@ export default function CustomerCenterPage() {
               )}
               <div className="min-w-0">
                 <p className="truncate text-xs text-white/55">{result.data.store.name}</p>
-                <h1 className="truncate text-xl font-semibold">嗨，{result.data.client.name}</h1>
+                <h1 className="truncate text-xl font-semibold">{t('center.greeting', { name: result.data.client.name })}</h1>
               </div>
             </div>
             {result.session.pictureUrl && (
-              <img src={result.session.pictureUrl} alt="LINE 頭像" className="h-10 w-10 rounded-full border-2 border-white/20 object-cover" />
+              <img src={result.session.pictureUrl} alt={t('center.lineAvatar')} className="h-10 w-10 rounded-full border-2 border-white/20 object-cover" />
             )}
           </div>
-          <p className="mt-5 text-sm leading-6 text-white/60">預約行程與剩餘堂數，都整理在這裡。</p>
+          <p className="mt-5 text-sm leading-6 text-white/60">{t('center.summary')}</p>
           {result.data.store.address && (
             <p className="mt-2 flex items-center gap-1.5 text-xs text-white/45"><MapPin size={13} /> {result.data.store.address}</p>
           )}
@@ -236,14 +330,14 @@ export default function CustomerCenterPage() {
             className={cn('rounded-[18px] py-3', activeTab === 'bookings' && 'bg-black text-white hover:bg-black')}
             onClick={() => setActiveTab('bookings')}
           >
-            <CalendarDays size={16} /> 我的預約
+            <CalendarDays size={16} /> {t('center.bookings')}
           </Button>
           <Button
             variant="ghost"
             className={cn('rounded-[18px] py-3', activeTab === 'vouchers' && 'bg-black text-white hover:bg-black')}
             onClick={() => setActiveTab('vouchers')}
           >
-            <Gift size={16} /> 我的商品券
+            <Gift size={16} /> {t('center.vouchers')}
             {activeVoucherCount > 0 && <span className="rounded-full bg-[#8FC34A] px-1.5 text-[10px] text-white">{activeVoucherCount}</span>}
           </Button>
         </div>
@@ -252,41 +346,41 @@ export default function CustomerCenterPage() {
           <div className="mt-6 space-y-7">
             <section>
               <div className="mb-3 flex items-center justify-between px-1">
-                <h2 className="flex items-center gap-2 text-sm font-semibold"><CheckCircle2 size={16} className="text-[#75A438]" /> 接下來的預約</h2>
-                <span className="font-mono text-xs text-slate-400">{upcoming.length} 筆</span>
+                <h2 className="flex items-center gap-2 text-sm font-semibold"><CheckCircle2 size={16} className="text-[#75A438]" /> {t('center.upcoming')}</h2>
+                <span className="font-mono text-xs text-slate-400">{t('common.items', { count: upcoming.length })}</span>
               </div>
               <div className="space-y-3">
                 {upcoming.length
-                  ? upcoming.map(booking => <BookingCard key={booking.id} booking={booking} />)
-                  : <div className="rounded-[28px] border border-dashed border-slate-300 bg-white/60 px-5 py-10 text-center text-sm text-slate-400">目前沒有即將到來的預約</div>}
+                  ? upcoming.map(booking => <BookingCard key={booking.id} booking={booking} i18n={i18n} />)
+                  : <div className="rounded-[28px] border border-dashed border-slate-300 bg-white/60 px-5 py-10 text-center text-sm text-slate-400">{t('center.upcomingEmpty')}</div>}
               </div>
             </section>
 
             {history.length > 0 && (
               <section>
-                <div className="mb-3 flex items-center gap-2 px-1 text-sm font-semibold text-slate-500"><History size={16} /> 過往預約</div>
-                <div className="space-y-3">{history.map(booking => <BookingCard key={booking.id} booking={booking} />)}</div>
+                <div className="mb-3 flex items-center gap-2 px-1 text-sm font-semibold text-slate-500"><History size={16} /> {t('center.history')}</div>
+                <div className="space-y-3">{history.map(booking => <BookingCard key={booking.id} booking={booking} i18n={i18n} />)}</div>
               </section>
             )}
           </div>
         ) : (
           <section className="mt-6">
             <div className="mb-3 flex items-center justify-between px-1">
-              <h2 className="flex items-center gap-2 text-sm font-semibold"><Gift size={16} className="text-[#75A438]" /> 商品券餘額</h2>
-              <span className="font-mono text-xs text-slate-400">{vouchers.length} 張</span>
+              <h2 className="flex items-center gap-2 text-sm font-semibold"><Gift size={16} className="text-[#75A438]" /> {t('center.balance')}</h2>
+              <span className="font-mono text-xs text-slate-400">{t('common.vouchers', { count: vouchers.length })}</span>
             </div>
             <div className="space-y-3">
               {vouchers.length
-                ? vouchers.map(voucher => <VoucherCard key={voucher.id} voucher={voucher} />)
-                : <div className="rounded-[28px] border border-dashed border-slate-300 bg-white/60 px-5 py-10 text-center text-sm text-slate-400">目前沒有商品券</div>}
+                ? vouchers.map(voucher => <VoucherCard key={voucher.id} voucher={voucher} i18n={i18n} />)
+                : <div className="rounded-[28px] border border-dashed border-slate-300 bg-white/60 px-5 py-10 text-center text-sm text-slate-400">{t('center.voucherEmpty')}</div>}
             </div>
           </section>
         )}
 
-        <Link to={`/book/${result.data.store.id}`} className="mt-7 block">
-          <Button className="w-full py-3.5">預約下一堂 <ChevronRight size={17} /></Button>
+        <Link to={bookingPath(result.data.store.id, locale)} className="mt-7 block">
+          <Button className="w-full py-3.5">{t('center.bookNext')} <ChevronRight size={17} /></Button>
         </Link>
-        <p className="mt-3 text-center text-[11px] text-slate-400">資料僅供查看，如需異動請聯絡店家。</p>
+        <p className="mt-3 text-center text-[11px] text-slate-400">{t('center.readOnly')}</p>
       </main>
     </div>
   )

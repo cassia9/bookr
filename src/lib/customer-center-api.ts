@@ -12,7 +12,6 @@ export interface CustomerCenterBooking {
   startTime: string
   endTime: string
   status: CustomerBookingStatus
-  price: number
   service: {
     id: string
     name: string
@@ -75,9 +74,151 @@ export type CustomerCenterLoadResult =
   | { kind: 'ready'; data: CustomerCenterData; session: LineBookingSession }
   | { kind: 'outside_line'; storeName: string }
   | { kind: 'unlinked'; storeName: string }
-  | { kind: 'unavailable'; message: string }
+  | { kind: 'unavailable'; reason: 'invalid' | 'not_found' | 'not_configured' | 'line' | 'expired' | 'data' }
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const localDemoStoreId = '00000000-0000-0000-0000-000000000001'
+
+function localDateTime(daysFromToday: number, hour: number, minute = 0) {
+  const value = new Date()
+  value.setDate(value.getDate() + daysFromToday)
+  value.setHours(hour, minute, 0, 0)
+  return value.toISOString()
+}
+
+function localDate(daysFromToday: number) {
+  const value = new Date()
+  value.setDate(value.getDate() + daysFromToday)
+  return [
+    value.getFullYear(),
+    String(value.getMonth() + 1).padStart(2, '0'),
+    String(value.getDate()).padStart(2, '0'),
+  ].join('-')
+}
+
+/** 僅供本機驗收客戶中心，不連線 LINE 或寫入任何環境的資料庫。 */
+function loadLocalDemoCustomerCenter(): CustomerCenterLoadResult {
+  return {
+    kind: 'ready',
+    session: {
+      status: 'connected',
+      idToken: 'local-demo-token',
+      displayName: '林沐晴',
+      pictureUrl: null,
+      friendStatus: 'friend',
+    },
+    data: {
+      ok: true,
+      store: {
+        id: localDemoStoreId,
+        name: 'WELLE+ 悅乙全域修復',
+        logoUrl: null,
+        address: '台北市信義區松仁路 100 號',
+        phone: '02-2720-0000',
+        timezone: 'Asia/Taipei',
+      },
+      client: { id: 'local-demo-client', name: '沐晴' },
+      bookings: [
+        {
+          id: 'local-demo-upcoming-confirmed',
+          startTime: localDateTime(3, 14),
+          endTime: localDateTime(3, 15, 30),
+          status: 'confirmed',
+          service: { id: 'service-advanced', name: '進階修復課程 90 分鐘', durationMinutes: 90 },
+          practitioner: { id: 'practitioner-kaku', name: 'Kaku 老師' },
+          voucher: { status: 'reserved', productName: '身體修復五堂券', serviceName: '進階修復課程 90 分鐘' },
+        },
+        {
+          id: 'local-demo-upcoming-pending',
+          startTime: localDateTime(12, 10, 30),
+          endTime: localDateTime(12, 11, 30),
+          status: 'pending',
+          service: { id: 'service-basic', name: '基礎修復 60 分鐘', durationMinutes: 60 },
+          practitioner: { id: 'practitioner-cassia', name: 'Cassia 老師' },
+          voucher: null,
+        },
+        {
+          id: 'local-demo-history-completed',
+          startTime: localDateTime(-16, 11),
+          endTime: localDateTime(-16, 12),
+          status: 'completed',
+          service: { id: 'service-basic', name: '基礎修復 60 分鐘', durationMinutes: 60 },
+          practitioner: { id: 'practitioner-cassia', name: 'Cassia 老師' },
+          voucher: { status: 'redeemed', productName: '身體修復五堂券', serviceName: '基礎修復 60 分鐘' },
+        },
+        {
+          id: 'local-demo-history-cancelled',
+          startTime: localDateTime(-43, 16),
+          endTime: localDateTime(-43, 17, 30),
+          status: 'cancelled',
+          service: { id: 'service-advanced', name: '進階修復課程 90 分鐘', durationMinutes: 90 },
+          practitioner: { id: 'practitioner-kaku', name: 'Kaku 老師' },
+          voucher: null,
+        },
+        {
+          id: 'local-demo-history-no-show',
+          startTime: localDateTime(-72, 19),
+          endTime: localDateTime(-72, 20),
+          status: 'no_show',
+          service: { id: 'service-basic', name: '基礎修復 60 分鐘', durationMinutes: 60 },
+          practitioner: { id: 'practitioner-cassia', name: 'Cassia 老師' },
+          voucher: null,
+        },
+      ],
+      vouchers: [
+        {
+          id: 'local-demo-voucher-active',
+          saleNumber: 'LOCAL-2026-001',
+          productName: '身體修復五堂券',
+          description: '可用於基礎與進階修復課程',
+          purchasedOn: localDate(-50),
+          expiresOn: localDate(130),
+          status: 'active',
+          items: [
+            {
+              id: 'local-demo-voucher-item-basic',
+              serviceId: 'service-basic',
+              serviceName: '基礎修復 60 分鐘',
+              totalQuantity: 3,
+              availableQuantity: 1,
+              reservedQuantity: 0,
+              usedQuantity: 2,
+            },
+            {
+              id: 'local-demo-voucher-item-advanced',
+              serviceId: 'service-advanced',
+              serviceName: '進階修復課程 90 分鐘',
+              totalQuantity: 2,
+              availableQuantity: 1,
+              reservedQuantity: 1,
+              usedQuantity: 0,
+            },
+          ],
+        },
+        {
+          id: 'local-demo-voucher-expired',
+          saleNumber: 'LOCAL-2025-008',
+          productName: '體驗課程券',
+          description: null,
+          purchasedOn: localDate(-180),
+          expiresOn: localDate(-20),
+          status: 'active',
+          items: [
+            {
+              id: 'local-demo-voucher-item-expired',
+              serviceId: 'service-basic',
+              serviceName: '基礎修復 60 分鐘',
+              totalQuantity: 1,
+              availableQuantity: 0,
+              reservedQuantity: 0,
+              usedQuantity: 1,
+            },
+          ],
+        },
+      ],
+    },
+  }
+}
 
 async function functionErrorData(error: unknown): Promise<FunctionErrorData | null> {
   const context = (error as { context?: unknown } | null)?.context
@@ -91,7 +232,11 @@ async function functionErrorData(error: unknown): Promise<FunctionErrorData | nu
 
 export async function loadCustomerCenter(storeId: string): Promise<CustomerCenterLoadResult> {
   if (!uuidPattern.test(storeId)) {
-    return { kind: 'unavailable', message: '無效的客戶中心連結' }
+    return { kind: 'unavailable', reason: 'invalid' }
+  }
+
+  if (import.meta.env.DEV && storeId === localDemoStoreId) {
+    return loadLocalDemoCustomerCenter()
   }
 
   const { data: store, error: storeError } = await supabase
@@ -101,10 +246,10 @@ export async function loadCustomerCenter(storeId: string): Promise<CustomerCente
     .maybeSingle()
 
   if (storeError || !store || !store.booking_enabled) {
-    return { kind: 'unavailable', message: '找不到此店家的客戶中心' }
+    return { kind: 'unavailable', reason: 'not_found' }
   }
   if (!store.liff_id) {
-    return { kind: 'unavailable', message: '店家尚未完成 LINE 客戶中心設定' }
+    return { kind: 'unavailable', reason: 'not_configured' }
   }
 
   const session = await initializeLineBooking(store.liff_id)
@@ -112,7 +257,7 @@ export async function loadCustomerCenter(storeId: string): Promise<CustomerCente
     return { kind: 'outside_line', storeName: store.name }
   }
   if (session.status !== 'connected') {
-    return { kind: 'unavailable', message: 'LINE 登入暫時無法使用，請稍後再試' }
+    return { kind: 'unavailable', reason: 'line' }
   }
 
   const idToken = getCurrentLineIdToken() || session.idToken
@@ -127,9 +272,9 @@ export async function loadCustomerCenter(storeId: string): Promise<CustomerCente
       return { kind: 'unlinked', storeName: store.name }
     }
     if (detail?.code === 'LINE_TOKEN_REJECTED') {
-      return { kind: 'unavailable', message: 'LINE 登入已失效，請關閉後重新開啟' }
+      return { kind: 'unavailable', reason: 'expired' }
     }
-    return { kind: 'unavailable', message: '暫時無法讀取客戶資料，請稍後再試' }
+    return { kind: 'unavailable', reason: 'data' }
   }
 
   return { kind: 'ready', data, session }
