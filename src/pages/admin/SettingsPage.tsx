@@ -379,6 +379,7 @@ function ChannelsSettings() {
   const bookingUrl = storeCode
     ? `${BOOKING_URL_BASE}/${storeCode}`
     : `${BOOKING_URL_BASE}/${storeId}`
+  const customerCenterUrl = `${bookingUrl}/me`
 
   const loadSettings = useCallback(async () => {
     if (!storeId) return
@@ -830,6 +831,7 @@ function ChannelsSettings() {
             liffId={liffId}
             channelId={lineChannelId}
             bookingUrl={bookingUrl}
+            customerCenterUrl={customerCenterUrl}
             activeConnection={activeConnection}
             connectionHistory={connectionHistory}
             isAdmin={isAdmin}

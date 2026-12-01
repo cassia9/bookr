@@ -231,18 +231,28 @@ async function functionErrorData(error: unknown): Promise<FunctionErrorData | nu
 }
 
 export async function loadCustomerCenter(storeId: string): Promise<CustomerCenterLoadResult> {
-  if (!uuidPattern.test(storeId)) {
+  if (!storeId) {
     return { kind: 'unavailable', reason: 'invalid' }
   }
 
-  if (import.meta.env.DEV && storeId === localDemoStoreId) {
+  const resolvedStoreId = uuidPattern.test(storeId)
+    ? storeId
+    : await supabase.rpc('get_store_by_code', { p_code: storeId }).then(({ data, error }) => (
+        !error && typeof data === 'string' && uuidPattern.test(data) ? data : null
+      ))
+
+  if (!resolvedStoreId) {
+    return { kind: 'unavailable', reason: 'not_found' }
+  }
+
+  if (import.meta.env.DEV && resolvedStoreId === localDemoStoreId) {
     return loadLocalDemoCustomerCenter()
   }
 
   const { data: store, error: storeError } = await supabase
     .from('stores')
     .select('name, liff_id, booking_enabled')
-    .eq('id', storeId)
+    .eq('id', resolvedStoreId)
     .maybeSingle()
 
   if (storeError || !store || !store.booking_enabled) {
@@ -263,7 +273,7 @@ export async function loadCustomerCenter(storeId: string): Promise<CustomerCente
   const idToken = getCurrentLineIdToken() || session.idToken
   const { data, error } = await supabase.functions.invoke<CustomerCenterData>(
     'line-customer-center',
-    { body: { storeId, idToken } },
+    { body: { storeId: resolvedStoreId, idToken } },
   )
 
   if (error || !data?.ok) {

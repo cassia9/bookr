@@ -359,7 +359,7 @@ export default function BookingPage() {
             />
           </div>
           {resolvedStoreId && (
-            <Link to={`/book/${resolvedStoreId}/me?lang=${locale}`}>
+            <Link to={`/book/${storeParam || resolvedStoreId}/me?lang=${locale}`}>
               <Button type="button" variant="secondary" size="sm" className="whitespace-nowrap">
                 <CalendarDays size={15} /> {t('booking.myBookings')}
               </Button>

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import {
   Building2,
+  CalendarSearch,
   CheckCircle,
   Copy,
   ExternalLink,
@@ -24,6 +25,7 @@ interface LineChannelCardProps {
   liffId: string
   channelId: string
   bookingUrl: string
+  customerCenterUrl: string
   activeConnection: StoreChannelConnection | null
   connectionHistory: StoreChannelConnection[]
   isAdmin: boolean
@@ -38,7 +40,7 @@ interface LineChannelCardProps {
   onDisconnect: () => void
 }
 
-type CopyTarget = 'endpoint' | 'liff' | null
+type CopyTarget = 'endpoint' | 'customer-center' | 'liff' | null
 
 function formatDate(value: string | null) {
   if (!value) return '—'
@@ -59,6 +61,7 @@ export default function LineChannelCard({
   liffId,
   channelId,
   bookingUrl,
+  customerCenterUrl,
   activeConnection,
   connectionHistory,
   isAdmin,
@@ -266,13 +269,20 @@ export default function LineChannelCard({
           )}
         </div>
 
-        <div className="grid gap-3 lg:grid-cols-2">
+        <div className="grid gap-3 lg:grid-cols-2 xl:grid-cols-3">
           <UrlRow
             icon={<Link2 size={14} />}
             label="一般網頁預約網址"
             value={bookingUrl}
             copied={copied === 'endpoint'}
             onCopy={() => copy(bookingUrl, 'endpoint')}
+          />
+          <UrlRow
+            icon={<CalendarSearch size={14} />}
+            label="客戶預約查詢網址"
+            value={customerCenterUrl}
+            copied={copied === 'customer-center'}
+            onCopy={() => copy(customerCenterUrl, 'customer-center')}
           />
           <UrlRow
             icon={<ShieldCheck size={14} />}
