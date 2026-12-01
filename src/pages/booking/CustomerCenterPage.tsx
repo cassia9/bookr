@@ -49,6 +49,15 @@ const statusMessageKey = {
   no_show: 'center.status.noShow',
 } satisfies Record<CustomerCenterBooking['status'], PublicMessageKey>
 
+const unavailableMessageKey = {
+  invalid: 'center.unavailable.invalid',
+  not_found: 'center.unavailable.notFound',
+  not_configured: 'center.unavailable.notConfigured',
+  line: 'center.unavailable.line',
+  expired: 'center.unavailable.expired',
+  data: 'center.unavailable.data',
+} satisfies Record<Extract<CustomerCenterLoadResult, { kind: 'unavailable' }>['reason'], PublicMessageKey>
+
 function bookingPath(storeId: string, locale: PublicLocale) {
   return `/book/${storeId}?lang=${locale}`
 }
@@ -188,7 +197,7 @@ function MessageState({
     ? t('center.outside.message')
     : isUnlinked
       ? t('center.unlinked.message')
-      : t(`center.unavailable.${result.reason}` as PublicMessageKey)
+      : t(unavailableMessageKey[result.reason])
 
   function handleLater() {
     if (window.history.length > 1) window.history.back()
