@@ -2,7 +2,7 @@ BEGIN;
 
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 
-SELECT extensions.plan(8);
+SELECT extensions.plan(10);
 
 SELECT extensions.ok(
   NOT has_function_privilege(
@@ -87,7 +87,26 @@ INSERT INTO public.bookings (
   'a1000000-0000-0000-0000-000000000001',
   'a3000000-0000-0000-0000-000000000001',
   'a2000000-0000-0000-0000-000000000001',
-  '2026-09-10 10:00:00+08', '2026-09-10 11:00:00+08',
+  CURRENT_TIMESTAMP - INTERVAL '1 month',
+  CURRENT_TIMESTAMP - INTERVAL '1 month' + INTERVAL '1 hour',
+  'confirmed', 1200, 'line',
+  'a0000000-0000-0000-0000-000000000001'
+), (
+  'a4000000-0000-0000-0000-000000000002',
+  'a1000000-0000-0000-0000-000000000001',
+  'a3000000-0000-0000-0000-000000000001',
+  'a2000000-0000-0000-0000-000000000001',
+  CURRENT_TIMESTAMP - INTERVAL '4 months',
+  CURRENT_TIMESTAMP - INTERVAL '4 months' + INTERVAL '1 hour',
+  'completed', 1200, 'line',
+  'a0000000-0000-0000-0000-000000000001'
+), (
+  'a4000000-0000-0000-0000-000000000003',
+  'a1000000-0000-0000-0000-000000000001',
+  'a3000000-0000-0000-0000-000000000001',
+  'a2000000-0000-0000-0000-000000000001',
+  CURRENT_TIMESTAMP + INTERVAL '6 months',
+  CURRENT_TIMESTAMP + INTERVAL '6 months' + INTERVAL '1 hour',
   'confirmed', 1200, 'line',
   'a0000000-0000-0000-0000-000000000001'
 );
@@ -149,8 +168,34 @@ SELECT extensions.is(
     '3888888001',
     'U11111111111111111111111111111111'
   ) -> 'bookings'),
-  1,
-  '回傳該客戶自己的預約'
+  2,
+  '只回傳該客戶未來與最近三個月的預約'
+);
+
+SELECT extensions.ok(
+  NOT EXISTS (
+    SELECT 1
+    FROM JSONB_ARRAY_ELEMENTS(public.get_line_customer_center(
+      'a0000000-0000-0000-0000-000000000001',
+      '3888888001',
+      'U11111111111111111111111111111111'
+    ) -> 'bookings') AS booking
+    WHERE booking ? 'price'
+  ),
+  '預約回應不包含價格欄位'
+);
+
+SELECT extensions.ok(
+  NOT EXISTS (
+    SELECT 1
+    FROM JSONB_ARRAY_ELEMENTS(public.get_line_customer_center(
+      'a0000000-0000-0000-0000-000000000001',
+      '3888888001',
+      'U11111111111111111111111111111111'
+    ) -> 'bookings') AS booking
+    WHERE booking ->> 'id' = 'a4000000-0000-0000-0000-000000000002'
+  ),
+  '不回傳三個月以前的歷史預約'
 );
 
 SELECT extensions.is(
