@@ -212,6 +212,7 @@ function MessageState({
           onChange={value => value && setLocale(value as PublicLocale)}
           options={publicLanguageOptions}
           placeholder={t('language.label')}
+          ariaLabel={t('language.label')}
         />
       </div>
       <div className="w-full max-w-sm rounded-[32px] border border-slate-200 bg-white p-7 text-center shadow-sm">
@@ -296,6 +297,7 @@ export default function CustomerCenterPage() {
               onChange={value => value && setLocale(value as PublicLocale)}
               options={publicLanguageOptions}
               placeholder={t('language.label')}
+              ariaLabel={t('language.label')}
             />
           </div>
           <div className="flex items-center justify-between">

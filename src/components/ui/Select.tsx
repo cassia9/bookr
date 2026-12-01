@@ -19,11 +19,12 @@ interface Props {
   disabled?: boolean
   error?: boolean
   className?: string
+  ariaLabel?: string
 }
 
 export default function Select({
   value, onChange, options,
-  placeholder = '請選擇', disabled, error, className,
+  placeholder = '請選擇', disabled, error, className, ariaLabel,
 }: Props) {
   const [open, setOpen] = useState(false)
   const [dropdownStyle, setDropdownStyle] = useState<React.CSSProperties>({})
@@ -172,6 +173,7 @@ export default function Select({
         id={id}
         type="button"
         role="combobox"
+        aria-label={ariaLabel}
         aria-expanded={open}
         aria-haspopup="listbox"
         disabled={disabled}

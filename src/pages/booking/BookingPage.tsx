@@ -355,6 +355,7 @@ export default function BookingPage() {
               onChange={value => value && setLocale(value as PublicLocale)}
               options={publicLanguageOptions}
               placeholder={t('language.label')}
+              ariaLabel={t('language.label')}
             />
           </div>
           {resolvedStoreId && (
