@@ -379,8 +379,10 @@ function ChannelsSettings() {
   const bookingUrl = storeCode
     ? `${BOOKING_URL_BASE}/${storeCode}`
     : `${BOOKING_URL_BASE}/${storeId}`
-  // 客戶中心使用店家 ID，避免 LINE 內建瀏覽器快取舊版程式時無法解析短碼。
-  const customerCenterUrl = `${BOOKING_URL_BASE}/${storeId}/me`
+  // 客戶中心優先使用 LIFF 永久連結，確保 LINE 內開啟時符合已設定的 Endpoint URL。
+  const customerCenterUrl = liffId
+    ? `https://liff.line.me/${encodeURIComponent(liffId)}/me`
+    : `${BOOKING_URL_BASE}/${storeId}/me`
 
   const loadSettings = useCallback(async () => {
     if (!storeId) return

@@ -190,13 +190,17 @@ function resolvedAction(
   bookingOrigin: string,
   storeCode: string,
   storeId: string,
+  liffId: string,
 ): Record<string, string> {
   if (action.type === "booking") {
     return { type: "uri", uri: `${bookingOrigin}/book/${encodeURIComponent(storeCode)}` }
   }
 
   if (action.type === "customer_center") {
-    return { type: "uri", uri: `${bookingOrigin}/book/${encodeURIComponent(storeId)}/me` }
+    const uri = liffId
+      ? `https://liff.line.me/${encodeURIComponent(liffId)}/me`
+      : `${bookingOrigin}/book/${encodeURIComponent(storeId)}/me`
+    return { type: "uri", uri }
   }
 
   if (action.type === "uri") return { type: "uri", uri: action.value }
@@ -259,6 +263,7 @@ async function publishJob(
             dependencies.bookingOrigin,
             job.storeCode,
             job.storeId,
+            job.liffId,
           ),
         })),
       }
