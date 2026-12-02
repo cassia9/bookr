@@ -379,7 +379,8 @@ function ChannelsSettings() {
   const bookingUrl = storeCode
     ? `${BOOKING_URL_BASE}/${storeCode}`
     : `${BOOKING_URL_BASE}/${storeId}`
-  const customerCenterUrl = `${bookingUrl}/me`
+  // 客戶中心使用店家 ID，避免 LINE 內建瀏覽器快取舊版程式時無法解析短碼。
+  const customerCenterUrl = `${BOOKING_URL_BASE}/${storeId}/me`
 
   const loadSettings = useCallback(async () => {
     if (!storeId) return
