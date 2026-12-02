@@ -153,7 +153,7 @@ Deno.test("發布兩頁圖文選單並解析預約、客戶中心與切頁動作
     throw new Error("page switch action was not resolved")
   }
   const centerAction = test.createdPayloads[1].areas[0].action
-  if (centerAction.uri !== "https://bookr.example/book/cassia/me") {
+  if (centerAction.uri !== `https://bookr.example/book/${storeId}/me`) {
     throw new Error("customer center URI was not resolved")
   }
   if (test.completed.length !== 1 || test.failed.length !== 0) {

@@ -189,13 +189,14 @@ function resolvedAction(
   aliasMap: Record<string, string>,
   bookingOrigin: string,
   storeCode: string,
+  storeId: string,
 ): Record<string, string> {
   if (action.type === "booking") {
     return { type: "uri", uri: `${bookingOrigin}/book/${encodeURIComponent(storeCode)}` }
   }
 
   if (action.type === "customer_center") {
-    return { type: "uri", uri: `${bookingOrigin}/book/${encodeURIComponent(storeCode)}/me` }
+    return { type: "uri", uri: `${bookingOrigin}/book/${encodeURIComponent(storeId)}/me` }
   }
 
   if (action.type === "uri") return { type: "uri", uri: action.value }
@@ -257,6 +258,7 @@ async function publishJob(
             aliasMap,
             dependencies.bookingOrigin,
             job.storeCode,
+            job.storeId,
           ),
         })),
       }
