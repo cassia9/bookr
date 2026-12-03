@@ -70,6 +70,14 @@ interface FunctionErrorData {
   error?: string
 }
 
+interface PublicBookingCatalog {
+  store?: {
+    name?: string | null
+    liff_id?: string | null
+    booking_enabled?: boolean | null
+  } | null
+}
+
 export type CustomerCenterLoadResult =
   | { kind: 'ready'; data: CustomerCenterData; session: LineBookingSession }
   | { kind: 'outside_line'; storeName: string }
@@ -249,13 +257,14 @@ export async function loadCustomerCenter(storeId: string): Promise<CustomerCente
     return loadLocalDemoCustomerCenter()
   }
 
-  const { data: store, error: storeError } = await supabase
-    .from('stores')
-    .select('name, liff_id, booking_enabled')
-    .eq('id', resolvedStoreId)
-    .maybeSingle()
+  // stores 已撤銷 anon 直接 SELECT；公開端必須使用白名單 RPC 取得必要欄位。
+  const { data: catalog, error: catalogError } = await supabase.rpc<PublicBookingCatalog>(
+    'get_public_booking_catalog',
+    { p_store_id: resolvedStoreId },
+  )
+  const store = catalog?.store ?? null
 
-  if (storeError || !store || !store.booking_enabled) {
+  if (catalogError || !store || !store.booking_enabled) {
     return { kind: 'unavailable', reason: 'not_found' }
   }
   if (!store.liff_id) {

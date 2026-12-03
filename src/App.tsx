@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { AuthProvider } from './lib/auth'
 import { SnackbarProvider } from './components/ui/Snackbar'
 import LoginPage from './pages/LoginPage'
@@ -20,6 +20,26 @@ import AcceptInvitationPage from './pages/auth/AcceptInvitationPage'
 import BookingPage from './pages/booking/BookingPage'
 import CustomerCenterPage from './pages/booking/CustomerCenterPage'
 
+function BookingEntryPage() {
+  const location = useLocation()
+  const liffState = new URLSearchParams(location.search).get('liff.state')
+
+  // LIFF 會把永久網址尾端的 `/me` 轉成 liff.state，並導回 LINE Login
+  // Channel 設定的 Endpoint URL（例如 `/book/:storeId`）。若只依 pathname
+  // 判斷，查詢入口會被誤當成一般預約頁。
+  let isCustomerCenter = false
+  if (liffState) {
+    try {
+      const decodedState = decodeURIComponent(liffState)
+      isCustomerCenter = decodedState === '/me' || decodedState.startsWith('/me?')
+    } catch {
+      isCustomerCenter = false
+    }
+  }
+
+  return isCustomerCenter ? <CustomerCenterPage /> : <BookingPage />
+}
+
 export default function App() {
   return (
     <BrowserRouter>
@@ -29,7 +49,7 @@ export default function App() {
           <Route path="/login" element={<LoginPage />} />
           <Route path="/accept-invitation" element={<AcceptInvitationPage />} />
           <Route path="/auth/accept-invitation" element={<AcceptInvitationPage />} />
-          <Route path="/book/:storeId" element={<BookingPage />} />
+          <Route path="/book/:storeId" element={<BookingEntryPage />} />
           <Route path="/book/:storeId/me" element={<CustomerCenterPage />} />
 
           <Route
