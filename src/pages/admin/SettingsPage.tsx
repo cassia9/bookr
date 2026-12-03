@@ -435,7 +435,7 @@ function ChannelsSettings() {
     setProviderName(formSource?.provider_name ?? '')
     setOfficialAccountName(formSource?.official_account_name ?? '')
     setOfficialAccountBasicId(formSource?.official_account_basic_id ?? '')
-    setLiffId(formSource?.liff_id ?? store.liff_id ?? '')
+    setLiffId(formSource?.liff_id || store.liff_id || '')
     setLineChannelId(formSource?.login_channel_id ?? store.line_login_channel_id ?? '')
 
     const [
