@@ -281,6 +281,9 @@ export default function CustomerCenterPage() {
   if (result.kind !== 'ready') return <MessageState result={result} storeId={storeId} i18n={i18n} />
 
   const vouchers = result.data.vouchers
+  // 客戶中心的稱呼必須來自已驗證的 LINE 個人資料。
+  // result.data.client.name 是店家後台可編輯的內部客戶名稱，不應直接顯示給客戶。
+  const customerDisplayName = result.session.displayName.trim()
   const activeVoucherCount = vouchers.filter(voucher => (
     voucher.status === 'active'
     && (!voucher.expiresOn || voucher.expiresOn >= new Date().toLocaleDateString('en-CA'))
@@ -309,7 +312,7 @@ export default function CustomerCenterPage() {
               )}
               <div className="min-w-0">
                 <p className="truncate text-xs text-white/55">{result.data.store.name}</p>
-                <h1 className="truncate text-xl font-semibold">{t('center.greeting', { name: result.data.client.name })}</h1>
+                <h1 className="truncate text-xl font-semibold">{t('center.greeting', { name: customerDisplayName })}</h1>
               </div>
             </div>
             {result.session.pictureUrl && (
