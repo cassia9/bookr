@@ -2,7 +2,7 @@ BEGIN;
 
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 
-SELECT extensions.plan(45);
+SELECT extensions.plan(46);
 
 -- 隔離既有本機 LINE QA 狀態；測試結尾會 ROLLBACK，不影響使用者資料。
 DELETE FROM public.line_notification_outbox
@@ -703,6 +703,12 @@ SELECT extensions.ok(
     FROM claimed_line_jobs
   ),
   'Worker 原子領取一筆工作並取得 Vault Token，不輸出秘密'
+);
+
+SELECT extensions.is(
+  (SELECT customer_name FROM claimed_line_jobs),
+  'LINE 通知測試顯示名稱',
+  '預約通知使用 LINE 顯示名稱，不使用店家後台客戶名稱'
 );
 
 SELECT extensions.is(
