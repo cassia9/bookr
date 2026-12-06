@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useId } from 'react'
+import { useState, useRef, useEffect, useId, useCallback } from 'react'
 import { createPortal } from 'react-dom'
 import { ChevronDown, Check } from 'lucide-react'
 import { cn } from '../../lib/cn'
@@ -35,7 +35,7 @@ export default function Select({
   const selected = options.find(o => o.value === value)
 
   // 計算下拉選單的 portal 定位（fixed，對齊 trigger）
-  function calcDropdownStyle() {
+  const calcDropdownStyle = useCallback(() => {
     if (!triggerRef.current) return
     const rect = triggerRef.current.getBoundingClientRect()
     const spaceBelow = window.innerHeight - rect.bottom
@@ -60,7 +60,7 @@ export default function Select({
         zIndex: 9999,
       })
     }
-  }
+  }, [options.length])
 
   // Click outside → close
   useEffect(() => {
@@ -88,7 +88,7 @@ export default function Select({
       document.removeEventListener('keydown', onKey)
       window.removeEventListener('scroll', onScroll, true)
     }
-  }, [open])
+  }, [calcDropdownStyle, open])
 
   // Scroll selected option into view when opening
   useEffect(() => {
