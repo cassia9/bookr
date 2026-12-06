@@ -3,14 +3,15 @@
  * 包括日期選擇、時間選擇和衝突檢測
  */
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { AlertCircle } from 'lucide-react'
 import * as BookingAPI from '@/lib/bookings/api'
 import Select from '@/components/ui/Select'
+import { PractitionerSummary, ServiceSummary } from '@/types/booking'
 
 interface BookingStep3Props {
-  selectedPractitioner: any | null
-  selectedService: any | null
+  selectedPractitioner: PractitionerSummary | null
+  selectedService: ServiceSummary | null
   startTime: string
   endTime: string
   hasConflict: boolean
@@ -29,7 +30,9 @@ export default function BookingStep3({
   onTimeChange,
   onConflictChange,
 }: BookingStep3Props) {
-  const [date, setDate] = useState(startTime ? new Date(startTime).toISOString().split('T')[0] : '')
+  const [date, setDate] = useState(() =>
+    startTime ? new Date(startTime).toISOString().split('T')[0] : new Date().toISOString().split('T')[0]
+  )
   const [time, setTime] = useState(startTime ? new Date(startTime).toTimeString().slice(0, 5) : '')
   const [durationMinutes, setDurationMinutes] = useState(
     selectedService?.duration_minutes || 60
@@ -62,7 +65,6 @@ export default function BookingStep3({
 
   // 更新時間和檢查衝突
   const updateTimes = async (newDate: string, newTime: string, newDuration: number) => {
-    const [hours, minutes] = newTime.split(':').map(Number)
     const startDateTime = new Date(`${newDate}T${newTime}:00`)
     const endDateTime = new Date(startDateTime.getTime() + newDuration * 60000)
 
@@ -89,24 +91,6 @@ export default function BookingStep3({
       }
     }
   }
-
-  // 初始化日期
-  useEffect(() => {
-    if (!date) {
-      const today = new Date().toISOString().split('T')[0]
-      setDate(today)
-    }
-  }, [])
-
-  // 當服務改變時，更新時長
-  useEffect(() => {
-    if (selectedService) {
-      setDurationMinutes(selectedService.duration_minutes)
-      if (date && time) {
-        updateTimes(date, time, selectedService.duration_minutes)
-      }
-    }
-  }, [selectedService?.id])
 
   const formatEndTime = () => {
     if (!startTime) return ''
