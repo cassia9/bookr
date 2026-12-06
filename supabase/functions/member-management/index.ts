@@ -131,7 +131,7 @@ serve(async (req) => {
       }
 
       // 準備更新數據
-      const updateData: any = {
+      const updateData: { updated_at: string; name?: string; role?: "member" | "admin" } = {
         updated_at: new Date().toISOString(),
       }
 

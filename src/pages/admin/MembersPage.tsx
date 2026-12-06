@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '@/lib/auth'
 import { supabase } from '@/lib/supabase'
@@ -28,12 +28,15 @@ export default function MembersPage() {
   const [editingMember, setEditingMember] = useState<EditingMember>(null)
   const [deletingMemberId, setDeletingMemberId] = useState<DeletingMemberId>(null)
 
-  // 獲取成員列表
-  useEffect(() => {
-    loadMembers()
+  const showToast = useCallback((message: string, type: 'success' | 'error') => {
+    if (type === 'success') {
+      toast.success(message)
+    } else {
+      toast.error(message)
+    }
   }, [])
 
-  const loadMembers = async () => {
+  const loadMembers = useCallback(async () => {
     setIsLoading(true)
     try {
       const { data, error } = await supabase
@@ -43,12 +46,17 @@ export default function MembersPage() {
 
       if (error) throw error
       setMembers(data || [])
-    } catch (error: any) {
-      showToast(error.message || 'Failed to load members', 'error')
+    } catch (error: unknown) {
+      showToast(error instanceof Error ? error.message : 'Failed to load members', 'error')
     } finally {
       setIsLoading(false)
     }
-  }
+  }, [showToast])
+
+  // 獲取成員列表
+  useEffect(() => {
+    queueMicrotask(() => { void loadMembers() })
+  }, [loadMembers])
 
   const handleEditRole = async (newRole: 'member' | 'admin') => {
     if (!editingMember || !session) return
@@ -87,8 +95,8 @@ export default function MembersPage() {
 
       showToast('Member role updated', 'success')
       setEditingMember(null)
-    } catch (error: any) {
-      const errorMsg = error?.message || 'Failed to update member role'
+    } catch (error: unknown) {
+      const errorMsg = error instanceof Error ? error.message : 'Failed to update member role'
       showToast(errorMsg, 'error')
     }
   }
@@ -124,17 +132,9 @@ export default function MembersPage() {
 
       showToast('Member deleted', 'success')
       setDeletingMemberId(null)
-    } catch (error: any) {
-      const errorMsg = error?.message || 'Failed to delete member'
+    } catch (error: unknown) {
+      const errorMsg = error instanceof Error ? error.message : 'Failed to delete member'
       showToast(errorMsg, 'error')
-    }
-  }
-
-  const showToast = (message: string, type: 'success' | 'error') => {
-    if (type === 'success') {
-      toast.success(message)
-    } else {
-      toast.error(message)
     }
   }
 

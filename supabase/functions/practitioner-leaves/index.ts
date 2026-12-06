@@ -24,31 +24,36 @@ function isValidDate(dateString: string): boolean {
 }
 
 // 驗證請求
-function validateLeaveRequest(data: any): CreateLeaveRequest {
-  if (!data.practitioner_id) {
+function validateLeaveRequest(data: unknown): CreateLeaveRequest {
+  if (!data || typeof data !== "object" || Array.isArray(data)) {
+    throw new Error("Request body must be an object")
+  }
+  const payload = data as Record<string, unknown>
+
+  if (typeof payload.practitioner_id !== "string" || !payload.practitioner_id) {
     throw new Error("Practitioner ID is required")
   }
 
-  if (!isValidDate(data.start_date)) {
+  if (typeof payload.start_date !== "string" || !isValidDate(payload.start_date)) {
     throw new Error("Start date must be in YYYY-MM-DD format")
   }
 
-  if (!isValidDate(data.end_date)) {
+  if (typeof payload.end_date !== "string" || !isValidDate(payload.end_date)) {
     throw new Error("End date must be in YYYY-MM-DD format")
   }
 
-  const startDate = new Date(data.start_date)
-  const endDate = new Date(data.end_date)
+  const startDate = new Date(payload.start_date)
+  const endDate = new Date(payload.end_date)
 
   if (endDate < startDate) {
     throw new Error("End date must be greater than or equal to start date")
   }
 
   return {
-    practitioner_id: data.practitioner_id,
-    start_date: data.start_date,
-    end_date: data.end_date,
-    reason: data.reason?.trim(),
+    practitioner_id: payload.practitioner_id,
+    start_date: payload.start_date,
+    end_date: payload.end_date,
+    reason: typeof payload.reason === "string" ? payload.reason.trim() : undefined,
   }
 }
 

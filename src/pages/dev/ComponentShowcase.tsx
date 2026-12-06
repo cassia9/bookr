@@ -33,6 +33,32 @@ const SECTIONS: ComponentSection[] = [
   { id: 'layout', title: '佈局 (PageHeader)', description: '頁面頭部組件' },
 ]
 
+interface CodeBlockProps {
+  id: string
+  code: string
+  copiedCode: string | null
+  onCopy: (code: string, id: string) => void
+}
+
+function CodeBlock({ id, code, copiedCode, onCopy }: CodeBlockProps) {
+  return (
+    <div className="relative bg-slate-900 rounded-lg p-4 text-sm font-mono text-slate-100 overflow-x-auto">
+      <button
+        onClick={() => onCopy(code, id)}
+        className="absolute top-2 right-2 p-2 bg-slate-800 hover:bg-slate-700 rounded transition-colors"
+        title="複製代碼"
+      >
+        {copiedCode === id ? (
+          <CheckIcon className="w-4 h-4 text-green-500" />
+        ) : (
+          <Copy className="w-4 h-4" />
+        )}
+      </button>
+      <pre>{code}</pre>
+    </div>
+  )
+}
+
 export default function ComponentShowcase() {
   const [activeSection, setActiveSection] = useState('buttons')
   const [copiedCode, setCopiedCode] = useState<string | null>(null)
@@ -46,38 +72,12 @@ export default function ComponentShowcase() {
     status: 'active',
     message: 'This is a sample message',
   })
-  const [alertType, setAlertType] = useState<'success' | 'error' | 'warning' | 'info'>('success')
 
   const copyToClipboard = (code: string, id: string) => {
     navigator.clipboard.writeText(code)
     setCopiedCode(id)
     setTimeout(() => setCopiedCode(null), 2000)
   }
-
-  const CodeBlock = ({
-    id,
-    language = 'tsx',
-    code,
-  }: {
-    id: string
-    language?: string
-    code: string
-  }) => (
-    <div className="relative bg-slate-900 rounded-lg p-4 text-sm font-mono text-slate-100 overflow-x-auto">
-      <button
-        onClick={() => copyToClipboard(code, id)}
-        className="absolute top-2 right-2 p-2 bg-slate-800 hover:bg-slate-700 rounded transition-colors"
-        title="複製代碼"
-      >
-        {copiedCode === id ? (
-          <CheckIcon className="w-4 h-4 text-green-500" />
-        ) : (
-          <Copy className="w-4 h-4" />
-        )}
-      </button>
-      <pre>{code}</pre>
-    </div>
-  )
 
   const componentStatusOptions: SelectOption[] = [
     { value: 'active', label: '活躍' },
@@ -167,6 +167,8 @@ export default function ComponentShowcase() {
                 <div>
                   <h3 className="text-lg font-semibold text-slate-900 mb-4">使用範例</h3>
                   <CodeBlock
+                    copiedCode={copiedCode}
+                    onCopy={copyToClipboard}
                     id="button-example"
                     code={`import Button from '@/components/ui/buttons/Button'
 
@@ -225,6 +227,8 @@ export default function ComponentShowcase() {
                 <div>
                   <h3 className="text-lg font-semibold text-slate-900 mb-4">使用範例</h3>
                   <CodeBlock
+                    copiedCode={copiedCode}
+                    onCopy={copyToClipboard}
                     id="card-example"
                     code={`import { Card, CardHeader, CardBody, CardFooter } from '@/components/ui/cards/Card'
 
@@ -305,6 +309,8 @@ export default function ComponentShowcase() {
                 <div>
                   <h3 className="text-lg font-semibold text-slate-900 mb-4">使用範例</h3>
                   <CodeBlock
+                    copiedCode={copiedCode}
+                    onCopy={copyToClipboard}
                     id="form-example"
                     code={`import FormField from '@/components/ui/forms/FormField'
 import Input from '@/components/ui/forms/Input'
@@ -360,6 +366,8 @@ import Checkbox from '@/components/ui/forms/Checkbox'
                 <div>
                   <h3 className="text-lg font-semibold text-slate-900 mb-4">使用範例</h3>
                   <CodeBlock
+                    copiedCode={copiedCode}
+                    onCopy={copyToClipboard}
                     id="feedback-example"
                     code={`import Alert from '@/components/ui/feedback/Alert'
 import Badge from '@/components/ui/feedback/Badge'
@@ -398,6 +406,8 @@ import Badge from '@/components/ui/feedback/Badge'
                 <div>
                   <h3 className="text-lg font-semibold text-slate-900 mb-4">使用範例</h3>
                   <CodeBlock
+                    copiedCode={copiedCode}
+                    onCopy={copyToClipboard}
                     id="modal-example"
                     code={`import Modal from '@/components/ui/modals/Modal'
 
@@ -438,6 +448,8 @@ import Badge from '@/components/ui/feedback/Badge'
                 <div>
                   <h3 className="text-lg font-semibold text-slate-900 mb-4">使用範例</h3>
                   <CodeBlock
+                    copiedCode={copiedCode}
+                    onCopy={copyToClipboard}
                     id="pageheader-example"
                     code={`import PageHeader from '@/components/ui/layout/PageHeader'
 

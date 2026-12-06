@@ -76,44 +76,28 @@ export default function ClientCombobox({
   // 總選項數（用於鍵盤 highlight）
   const totalOptions = filtered.length + (showCreate ? 1 : 0)
 
-  // Click outside → close
-  useEffect(() => {
-    function onMouseDown(e: MouseEvent) {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-        closeDropdown()
-      }
-    }
-    document.addEventListener('mousedown', onMouseDown)
-    return () => document.removeEventListener('mousedown', onMouseDown)
-  }, [])
-
-  // focus phone input when creating mode opens
-  useEffect(() => {
-    if (creating) phoneRef.current?.focus()
-  }, [creating])
-
-  function openDropdown() {
+  const openDropdown = useCallback(() => {
     if (disabled || locked) return
     setOpen(true)
     setHighlight(-1)
-  }
+  }, [disabled, locked])
 
-  function closeDropdown() {
+  const closeDropdown = useCallback(() => {
     setOpen(false)
     setCreating(false)
     setNewPhone('')
     setNewGender('unknown')
     setHighlight(-1)
     if (!selectedClient) setQuery('')
-  }
+  }, [selectedClient])
 
-  function selectClient(client: ClientChoice) {
+  const selectClient = useCallback((client: ClientChoice) => {
     onChange(client.id)
     setQuery('')
     setOpen(false)
     setCreating(false)
     setHighlight(-1)
-  }
+  }, [onChange])
 
   function clearSelection() {
     onChange('')
@@ -121,12 +105,12 @@ export default function ClientCombobox({
     setTimeout(() => inputRef.current?.focus(), 0)
   }
 
-  function startCreating() {
+  const startCreating = useCallback(() => {
     setCreating(true)
     setHighlight(-1)
-  }
+  }, [])
 
-  async function handleCreate() {
+  const handleCreate = useCallback(async () => {
     if (!onCreateClient || !query.trim() || saving) return
     setSaving(true)
     const id = await onCreateClient(query.trim(), newPhone.trim(), newGender)
@@ -139,7 +123,23 @@ export default function ClientCombobox({
       setNewPhone('')
       setNewGender('unknown')
     }
-  }
+  }, [newGender, newPhone, onChange, onCreateClient, query, saving])
+
+  // Click outside → close
+  useEffect(() => {
+    function onMouseDown(e: MouseEvent) {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        closeDropdown()
+      }
+    }
+    document.addEventListener('mousedown', onMouseDown)
+    return () => document.removeEventListener('mousedown', onMouseDown)
+  }, [closeDropdown])
+
+  // focus phone input when creating mode opens
+  useEffect(() => {
+    if (creating) phoneRef.current?.focus()
+  }, [creating])
 
   // 鍵盤導航
   const handleKeyDown = useCallback((e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -169,7 +169,7 @@ export default function ClientCombobox({
         closeDropdown()
         break
     }
-  }, [open, highlight, filtered, showCreate, creating, query])
+  }, [closeDropdown, creating, filtered, handleCreate, highlight, open, openDropdown, selectClient, showCreate, startCreating, totalOptions])
 
   // ── Locked / selected chip ──────────────────────────────────────
   if (locked && selectedClient) {

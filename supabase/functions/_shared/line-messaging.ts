@@ -1,7 +1,6 @@
 const LINE_BOT_INFO_URL = "https://api.line.me/v2/bot/info";
 const LINE_PUSH_MESSAGE_URL = "https://api.line.me/v2/bot/message/push";
 const lineUserIdPattern = /^U[0-9a-f]{32}$/i;
-const lineChannelIdPattern = /^[0-9]{5,32}$/;
 const uuidPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 

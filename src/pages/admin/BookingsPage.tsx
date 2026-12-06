@@ -173,12 +173,6 @@ export default function BookingsPage() {
   const [storeCloseTime,      setStoreCloseTime]      = useState('21:00')
   const [practitionerBlocks,  setPractitionerBlocks]  = useState<PractitionerBlock[]>([])
 
-  useEffect(() => { if (storeId) fetchMeta() }, [storeId])
-  useEffect(() => {
-    if (!storeId) return
-    fetchBookings()
-    fetchBlocks()
-  }, [date, pageMode, calView, ganttMode, storeId])
   useEffect(() => {
     if (!linkedBookingId) return
 
@@ -213,7 +207,7 @@ export default function BookingsPage() {
     return () => { cancelled = true }
   }, [linkedBookingId, searchParams, setSearchParams])
 
-  async function fetchMeta() {
+  const fetchMeta = useCallback(async () => {
     if (!storeId) return
     const [{ data: p }, { data: c }, { data: s }, { data: store }] = await Promise.all([
       supabase.from('practitioners').select('*').eq('store_id', storeId).eq('active', true),
@@ -235,9 +229,9 @@ export default function BookingsPage() {
     // PostgreSQL TIME type returns "HH:MM:SS" – take only "HH:MM"
     setStoreOpenTime((storeData?.open_time  ?? '09:00:00').slice(0, 5))
     setStoreCloseTime((storeData?.close_time ?? '21:00:00').slice(0, 5))
-  }
+  }, [storeId])
 
-  async function fetchBookings() {
+  const fetchBookings = useCallback(async () => {
     if (!storeId) return
     setLoading(true)
     let start: Date, end: Date
@@ -273,9 +267,9 @@ export default function BookingsPage() {
 
     setEvents((data ?? []).map(toCalendarEvent))
     setLoading(false)
-  }
+  }, [calView, date, ganttMode, pageMode, storeId])
 
-  async function fetchBlocks() {
+  const fetchBlocks = useCallback(async () => {
     if (!storeId) return
     let start: Date, end: Date
     if (pageMode === 'calendar') {
@@ -304,7 +298,18 @@ export default function BookingsPage() {
       .gt('end_time', start.toISOString())
       .order('start_time')
     setPractitionerBlocks(data ?? [])
-  }
+  }, [calView, date, ganttMode, pageMode, storeId])
+
+  useEffect(() => {
+    if (storeId) queueMicrotask(() => { void fetchMeta() })
+  }, [fetchMeta, storeId])
+  useEffect(() => {
+    if (!storeId) return
+    queueMicrotask(() => {
+      void fetchBookings()
+      void fetchBlocks()
+    })
+  }, [date, fetchBlocks, fetchBookings, ganttMode, pageMode, calView, storeId])
 
   // ── Calendar helpers ──────────────────────────────────────────────
   function calNavigate(dir: number) {
