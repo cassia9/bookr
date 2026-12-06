@@ -45,14 +45,27 @@ export interface CreateClientData {
   notes?: string
 }
 
+export interface PractitionerSummary {
+  id: string
+  full_name: string
+  color: string | null
+}
+
+export interface ServiceSummary {
+  id: string
+  name: string
+  duration_minutes: number
+  price: number | null
+}
+
 export type BookingStep = 1 | 2 | 3 | 4
 
 export interface BookingFormState {
   step: BookingStep
   formData: Partial<BookingFormData>
   selectedClient: Client | null
-  selectedPractitioner: any | null
-  selectedService: any | null
+  selectedPractitioner: PractitionerSummary | null
+  selectedService: ServiceSummary | null
   isLoading: boolean
   error: string | null
   hasConflict: boolean

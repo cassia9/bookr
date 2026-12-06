@@ -4,7 +4,13 @@
  */
 
 import { supabase } from '@/lib/supabase'
-import { Client, CreateClientData, Booking, BookingFormData } from '@/types/booking'
+import {
+  Client,
+  CreateClientData,
+  Booking,
+  BookingFormData,
+  ServiceSummary,
+} from '@/types/booking'
 
 /**
  * 搜尋客戶
@@ -63,7 +69,7 @@ export async function createClient(
  */
 export async function getPractitionerServices(
   practitionerId: string
-): Promise<any[]> {
+): Promise<ServiceSummary[]> {
   try {
     const { data, error } = await supabase
       .from('practitioner_services')
@@ -80,7 +86,11 @@ export async function getPractitionerServices(
 
     if (error) throw error
 
-    return data?.map(item => item.services).filter(Boolean) || []
+    type PractitionerServiceRow = { services: ServiceSummary | null }
+    const rows = (data ?? []) as unknown as PractitionerServiceRow[]
+    return rows
+      .map(item => item.services)
+      .filter((service): service is ServiceSummary => service !== null)
   } catch (err) {
     console.error('Failed to get practitioner services:', err)
     throw err
@@ -244,7 +254,7 @@ export async function getAvailableTimeSlots(
 ): Promise<{ start: string; end: string }[]> {
   try {
     // 獲取該日期的所有預約
-    const { data: bookings, error } = await supabase
+    const { error } = await supabase
       .from('bookings')
       .select('start_time, end_time')
       .eq('practitioner_id', practitionerId)
