@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { UserCircle, Plus, Pencil, Trash2, CalendarOff, X } from 'lucide-react'
 import { format, parseISO } from 'date-fns'
 import { zhTW } from 'date-fns/locale/zh-TW'
@@ -53,9 +53,7 @@ export default function PractitionersPage() {
   const [selectedPractitioner, setSelectedPractitioner] = useState<Practitioner | null>(null)
   const [showDrawer, setShowDrawer] = useState(false)
 
-  useEffect(() => { if (storeId) fetchPractitioners() }, [storeId])
-
-  async function fetchPractitioners() {
+  const fetchPractitioners = useCallback(async () => {
     if (!storeId) return
     setLoading(true)
     const { data } = await supabase
@@ -65,7 +63,11 @@ export default function PractitionersPage() {
       .order('created_at', { ascending: true })
     setPractitioners(data ?? [])
     setLoading(false)
-  }
+  }, [storeId])
+
+  useEffect(() => {
+    if (storeId) queueMicrotask(() => { void fetchPractitioners() })
+  }, [fetchPractitioners, storeId])
 
   // ── Practitioner CRUD ──────────────────────────────────────────────
 
