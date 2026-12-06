@@ -159,9 +159,10 @@ export function createLineNotificationWorkerHandler(
       return jsonResponse({ ok: false, code: "UNAUTHORIZED" }, 401);
     }
 
+    let enqueuedReminders: number;
     let jobs: LineNotificationJob[];
     try {
-      await dependencies.enqueueReminders();
+      enqueuedReminders = await dependencies.enqueueReminders();
       jobs = await dependencies.claimJobs(20);
     } catch {
       return jsonResponse({ ok: false, code: "QUEUE_UNAVAILABLE" }, 500);
