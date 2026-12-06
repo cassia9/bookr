@@ -32,53 +32,49 @@ interface CreateServiceRequest {
   category_id?: string | null
 }
 
-interface UpdateServiceRequest {
-  name?: string
-  description?: string
-  duration_minutes?: number
-  price?: number
-  active?: boolean
-  category_id?: string | null
-}
-
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 
 // 驗證請求資料
-function validateCreateRequest(data: any): CreateServiceRequest {
+function validateCreateRequest(data: unknown): CreateServiceRequest {
+  if (!data || typeof data !== "object" || Array.isArray(data)) {
+    throw new Error("Request body must be an object")
+  }
+  const payload = data as Record<string, unknown>
+
   // 驗證課程名稱
-  if (!data.name || typeof data.name !== "string" || data.name.trim() === "") {
+  if (typeof payload.name !== "string" || payload.name.trim() === "") {
     throw new Error("Course name is required and must be non-empty")
   }
 
-  if (data.name.trim().length > 100) {
+  if (payload.name.trim().length > 100) {
     throw new Error("Course name must be less than 100 characters")
   }
 
   // 驗證時長
-  if (!Number.isInteger(data.duration_minutes) || data.duration_minutes < 15 || data.duration_minutes > 480) {
+  if (typeof payload.duration_minutes !== "number" || !Number.isInteger(payload.duration_minutes) || payload.duration_minutes < 15 || payload.duration_minutes > 480) {
     throw new Error("Duration must be an integer between 15 and 480 minutes")
   }
 
   // 驗證定價
-  if (typeof data.price !== "number" || data.price < 0 || data.price > 999999) {
+  if (typeof payload.price !== "number" || payload.price < 0 || payload.price > 999999) {
     throw new Error("Price must be a number between 0 and 999,999")
   }
 
   if (
-    data.category_id !== undefined
-    && data.category_id !== null
-    && (typeof data.category_id !== "string" || !uuidPattern.test(data.category_id))
+    payload.category_id !== undefined
+    && payload.category_id !== null
+    && (typeof payload.category_id !== "string" || !uuidPattern.test(payload.category_id))
   ) {
     throw new Error("Category ID must be a valid UUID or null")
   }
 
   return {
-    name: data.name.trim(),
-    description: data.description?.trim() || null,
-    duration_minutes: data.duration_minutes,
-    price: Math.floor(data.price),
-    active: data.active !== false,
-    category_id: data.category_id || null,
+    name: payload.name.trim(),
+    description: typeof payload.description === "string" ? payload.description.trim() || null : null,
+    duration_minutes: payload.duration_minutes,
+    price: Math.floor(payload.price),
+    active: payload.active !== false,
+    category_id: typeof payload.category_id === "string" ? payload.category_id : null,
   }
 }
 
@@ -216,7 +212,7 @@ serve(async (req: Request) => {
       }
 
       // 準備更新資料
-      const updatePayload: any = {}
+      const updatePayload: Record<string, unknown> = {}
 
       if (updateData.name !== undefined) {
         if (!updateData.name || updateData.name.trim() === "") {

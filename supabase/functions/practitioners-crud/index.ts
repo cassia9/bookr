@@ -26,35 +26,36 @@ interface UpdatePractitionerRequest {
   service_ids?: string[]
 }
 
-interface UpdateServicesRequest {
-  service_ids: string[]
-}
-
 // 驗證 HEX 色值格式
 function isValidHexColor(hex: string): boolean {
   return /^#[0-9A-Fa-f]{6}$/.test(hex)
 }
 
 // 驗證請求
-function validateCreateRequest(data: any): CreatePractitionerRequest {
-  if (!data.name || typeof data.name !== "string" || data.name.trim() === "") {
+function validateCreateRequest(data: unknown): CreatePractitionerRequest {
+  if (!data || typeof data !== "object" || Array.isArray(data)) {
+    throw new Error("Request body must be an object")
+  }
+  const payload = data as Record<string, unknown>
+
+  if (typeof payload.name !== "string" || payload.name.trim() === "") {
     throw new Error("Name is required and must be non-empty")
   }
 
-  if (!data.color_hex || !isValidHexColor(data.color_hex)) {
+  if (typeof payload.color_hex !== "string" || !isValidHexColor(payload.color_hex)) {
     throw new Error("Color must be a valid HEX value (#RRGGBB)")
   }
 
-  if (!Array.isArray(data.service_ids) || data.service_ids.length === 0) {
+  if (!Array.isArray(payload.service_ids) || payload.service_ids.length === 0 || !payload.service_ids.every((id) => typeof id === "string")) {
     throw new Error("At least one service must be assigned")
   }
 
   return {
-    name: data.name.trim(),
-    color_hex: data.color_hex,
-    bio: data.bio?.trim(),
-    photo_url: data.photo_url,
-    service_ids: data.service_ids,
+    name: payload.name.trim(),
+    color_hex: payload.color_hex,
+    bio: typeof payload.bio === "string" ? payload.bio.trim() : undefined,
+    photo_url: typeof payload.photo_url === "string" ? payload.photo_url : undefined,
+    service_ids: payload.service_ids,
   }
 }
 
