@@ -808,6 +808,7 @@ export default function ClientsPage() {
   const [drawerClient,  setDrawerClient]  = useState<ClientStat | null>(null)
   const [drawerOpen,    setDrawerOpen]    = useState(false)
   const [deleteTarget,  setDeleteTarget]  = useState<ClientStat | null>(null)
+  const [deleting,      setDeleting]      = useState(false)
 
   const loadClients = useCallback(async () => {
     if (!storeId) return
@@ -886,21 +887,35 @@ export default function ClientsPage() {
   }
 
   async function confirmDelete() {
-    if (!deleteTarget) return
-    const { error } = await supabase
+    if (!deleteTarget || !storeId || deleting) return
+    setDeleting(true)
+
+    const { data: deletedClient, error } = await supabase
       .from('clients')
       .update({ deleted_at: new Date().toISOString() })
       .eq('id', deleteTarget.id)
+      .eq('store_id', storeId)
+      .select('id')
+      .maybeSingle()
 
     if (error) {
       toast.error('刪除失敗', error.message)
-    } else {
-      toast.success('客戶已刪除', deleteTarget.full_name)
-      setDeleteTarget(null)
-      setDrawerOpen(false)
-      setDrawerClient(null)
-      loadClients()
+      setDeleting(false)
+      return
     }
+
+    if (!deletedClient) {
+      toast.error('刪除失敗', '找不到可刪除的客戶，請重新整理後再試。')
+      setDeleting(false)
+      return
+    }
+
+    toast.success('客戶已刪除', deleteTarget.full_name)
+    setDeleteTarget(null)
+    setDrawerOpen(false)
+    setDrawerClient(null)
+    setDeleting(false)
+    await loadClients()
   }
 
   function handleSaved() {
@@ -1171,6 +1186,7 @@ export default function ClientsPage() {
         open={!!deleteTarget}
         onClose={() => setDeleteTarget(null)}
         onConfirm={confirmDelete}
+        loading={deleting}
         title="確認刪除客戶"
         description={
           deleteTarget
