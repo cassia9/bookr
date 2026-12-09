@@ -538,7 +538,8 @@ export default function NewBookingModal({
               error={!!errors.practitioner_id}
               options={practitioners.map(p => ({
                 value: p.id,
-                label: `${p.full_name}${p.title ? ` ${p.title}` : ''}`,
+                // 後台預約只需要辨識老師；職稱／敘述保留給客戶預約頁顯示。
+                label: p.full_name,
                 color: p.color,
               }))}
             />
