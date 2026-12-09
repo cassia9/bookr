@@ -2,7 +2,7 @@ BEGIN;
 
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 
-SELECT extensions.plan(39);
+SELECT extensions.plan(41);
 
 -- ============================================================
 -- 結構檢查：SECURITY DEFINER、RPC 白名單、GRANT、RLS
@@ -683,6 +683,21 @@ SELECT extensions.lives_ok(
     WHERE id = '40000000-0000-0000-0000-000000000001'
   $$,
   '管理員可更新自己店家的預約'
+);
+
+SELECT extensions.lives_ok(
+  $$
+    UPDATE public.clients
+    SET deleted_at = NOW()
+    WHERE id = '30000000-0000-0000-0000-000000000002'
+  $$,
+  '管理員可將自己店家的客戶標記為已刪除'
+);
+
+SELECT extensions.is(
+  (SELECT COUNT(*) FROM public.client_stats),
+  1::BIGINT,
+  '軟刪除客戶不會出現在客戶列表 View'
 );
 
 SELECT extensions.lives_ok(
