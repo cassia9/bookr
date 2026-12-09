@@ -2,7 +2,7 @@ BEGIN;
 
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 
-SELECT extensions.plan(17);
+SELECT extensions.plan(24);
 
 -- 測試可在保留本機 QA 資料的情況下重複執行；所有清理會在結尾 ROLLBACK。
 DELETE FROM public.line_notification_outbox
@@ -182,6 +182,140 @@ SELECT extensions.is(
   '已驗證 LINE 預約會保存建立當下的服務價格'
 );
 
+-- 未綁定 LINE 的既有客戶，只要電話相同，就沿用原客戶並新增身分綁定。
+INSERT INTO public.clients (id, full_name, phone, store_id)
+VALUES (
+  '30000000-0000-0000-0000-000000000098',
+  '既有未綁定客戶',
+  '0911000096',
+  '00000000-0000-0000-0000-000000000001'
+);
+
+SELECT extensions.ok(
+  (
+    public.create_line_booking(
+      'LINE 新名稱',
+      '0911000096',
+      '10000000-0000-0000-0000-000000000099',
+      '20000000-0000-0000-0000-000000000099',
+      DATE_TRUNC('day', NOW()) + INTERVAL '20 days 11 hours',
+      '00000000-0000-0000-0000-000000000001',
+      '2000000001',
+      'U33333333333333333333333333333333',
+      'LINE 新名稱',
+      NULL,
+      '既有客戶重新綁定測試'
+    ) ->> 'ok'
+  )::BOOLEAN,
+  '相同電話的既有未綁定客戶可直接完成 LINE 預約'
+);
+
+SELECT extensions.is(
+  (
+    SELECT COUNT(*)
+    FROM public.clients
+    WHERE store_id = '00000000-0000-0000-0000-000000000001'
+      AND phone = '0911000096'
+      AND deleted_at IS NULL
+  ),
+  1::BIGINT,
+  '相同電話的既有客戶不會建立重複資料'
+);
+
+SELECT extensions.is(
+  (
+    SELECT identity.client_id
+    FROM public.customer_channel_identities AS identity
+    WHERE identity.store_id = '00000000-0000-0000-0000-000000000001'
+      AND identity.provider_user_id = 'U33333333333333333333333333333333'
+      AND identity.deleted_at IS NULL
+  ),
+  '30000000-0000-0000-0000-000000000098'::UUID,
+  'LINE 身分會綁定到相同電話的既有客戶'
+);
+
+-- 已刪除客戶保留歷史，但同一 LINE 後續預約應建立新的 active 客戶。
+INSERT INTO public.clients (id, full_name, phone, store_id)
+VALUES (
+  '30000000-0000-0000-0000-000000000097',
+  '已刪除 LINE 客戶',
+  '0911000095',
+  '00000000-0000-0000-0000-000000000001'
+);
+
+INSERT INTO public.customer_channel_identities (
+  store_id,
+  client_id,
+  channel,
+  provider_account_id,
+  provider_user_id,
+  display_name
+) VALUES (
+  '00000000-0000-0000-0000-000000000001',
+  '30000000-0000-0000-0000-000000000097',
+  'line',
+  '2000000001',
+  'U44444444444444444444444444444444',
+  '已刪除 LINE 客戶'
+);
+
+UPDATE public.clients
+SET deleted_at = NOW()
+WHERE id = '30000000-0000-0000-0000-000000000097';
+
+SELECT extensions.ok(
+  (
+    public.create_line_booking(
+      'LINE 重新建立',
+      '0911000095',
+      '10000000-0000-0000-0000-000000000099',
+      '20000000-0000-0000-0000-000000000099',
+      DATE_TRUNC('day', NOW()) + INTERVAL '20 days 13 hours',
+      '00000000-0000-0000-0000-000000000001',
+      '2000000001',
+      'U44444444444444444444444444444444',
+      'LINE 重新建立',
+      NULL,
+      '已刪除客戶重新預約測試'
+    ) ->> 'ok'
+  )::BOOLEAN,
+  '已刪除客戶使用同一 LINE 可重新建立客戶並完成預約'
+);
+
+SELECT extensions.is(
+  (
+    SELECT COUNT(*)
+    FROM public.clients
+    WHERE store_id = '00000000-0000-0000-0000-000000000001'
+      AND phone = '0911000095'
+      AND deleted_at IS NULL
+  ),
+  1::BIGINT,
+  '已刪除客戶重新預約後會有一筆新的 active 客戶'
+);
+
+SELECT extensions.ok(
+  (
+    SELECT identity.deleted_at IS NOT NULL
+    FROM public.customer_channel_identities AS identity
+    WHERE identity.store_id = '00000000-0000-0000-0000-000000000001'
+      AND identity.provider_user_id = 'U44444444444444444444444444444444'
+      AND identity.client_id = '30000000-0000-0000-0000-000000000097'
+  ),
+  '已刪除客戶的舊 LINE 身分會被封存'
+);
+
+SELECT extensions.ok(
+  (
+    SELECT identity.client_id <> '30000000-0000-0000-0000-000000000097'::UUID
+    FROM public.customer_channel_identities AS identity
+    WHERE identity.store_id = '00000000-0000-0000-0000-000000000001'
+      AND identity.provider_user_id = 'U44444444444444444444444444444444'
+      AND identity.deleted_at IS NULL
+  ),
+  '同一 LINE 會綁定到新建立的 active 客戶'
+);
+
 SELECT SET_CONFIG('request.jwt.claims', '{"role":"anon"}', TRUE);
 SET LOCAL ROLE anon;
 
@@ -251,8 +385,13 @@ SELECT SET_CONFIG(
 SET LOCAL ROLE authenticated;
 
 SELECT extensions.is(
-  (SELECT COUNT(*) FROM public.customer_channel_identities),
-  1::BIGINT,
+  (
+    SELECT COUNT(*)
+    FROM public.customer_channel_identities
+    WHERE store_id = '00000000-0000-0000-0000-000000000001'
+      AND deleted_at IS NULL
+  ),
+  3::BIGINT,
   '店家一成員只能看到自己店家的 LINE 身分'
 );
 
@@ -290,8 +429,13 @@ SELECT SET_CONFIG(
 SET LOCAL ROLE authenticated;
 
 SELECT extensions.is(
-  (SELECT COUNT(*) FROM public.customer_channel_identities),
-  1::BIGINT,
+  (
+    SELECT COUNT(*)
+    FROM public.customer_channel_identities
+    WHERE store_id = '00000000-0000-0000-0000-000000000001'
+      AND deleted_at IS NULL
+  ),
+  3::BIGINT,
   '店家一成員看不到店家二 LINE 身分'
 );
 
