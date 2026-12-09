@@ -1,5 +1,4 @@
 import { ReactNode } from 'react'
-import { cn } from '@/lib/cn'
 
 export interface PageHeaderProps {
   /** 頁面標題 */

@@ -1,3 +1,5 @@
+/* Snackbar intentionally exports both its provider and global toast facade. */
+/* eslint-disable react-refresh/only-export-components */
 import { useEffect, useState } from 'react'
 import { CheckCircle, XCircle, AlertCircle, Info, X } from 'lucide-react'
 import { cn } from '../../lib/cn'

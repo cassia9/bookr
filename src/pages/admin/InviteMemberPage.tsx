@@ -103,8 +103,8 @@ export default function InviteMemberPage() {
       // 重置表单
       setForm({ email: '', role: 'member' })
       setErrors({})
-    } catch (error: any) {
-      const errorMsg = error?.message || 'Failed to send invitation'
+    } catch (error: unknown) {
+      const errorMsg = error instanceof Error ? error.message : 'Failed to send invitation'
       toast.error(errorMsg)
     } finally {
       setIsLoading(false)

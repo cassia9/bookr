@@ -7,7 +7,7 @@ import { supabase } from './supabase'
  */
 export async function callPractitionersAPI(
   action: 'create' | 'update' | 'update_services' | 'delete',
-  body: any
+  body: unknown
 ) {
   const { data: sessionData } = await supabase.auth.getSession()
   const token = sessionData?.session?.access_token
@@ -51,7 +51,7 @@ export async function callPractitionersAPI(
  */
 export async function callPractitionerLeavesAPI(
   action: 'create' | 'update' | 'delete',
-  body: any
+  body: unknown
 ) {
   const { data: sessionData } = await supabase.auth.getSession()
   const token = sessionData?.session?.access_token

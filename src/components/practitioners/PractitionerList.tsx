@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { Search, Plus, Trash2, Calendar, AlertCircle } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { cn } from '@/lib/cn'
@@ -17,7 +17,6 @@ interface PractitionerListProps {
   onSelectPractitioner: (id: string | null) => void
   onAddPractitioner: () => void
   onEditPractitioner: (id: string) => void
-  onDeletePractitioner: (id: string) => void
   onManageLeaves: (id: string) => void
 }
 
@@ -26,7 +25,6 @@ export default function PractitionerList({
   onSelectPractitioner,
   onAddPractitioner,
   onEditPractitioner,
-  onDeletePractitioner,
   onManageLeaves,
 }: PractitionerListProps) {
   const [practitioners, setPractitioners] = useState<Practitioner[]>([])
@@ -34,31 +32,7 @@ export default function PractitionerList({
   const [searchTerm, setSearchTerm] = useState('')
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null)
 
-  useEffect(() => {
-    loadPractitioners()
-
-    // 訂閱實時更新
-    const subscription = supabase
-      .channel('practitioners-changes')
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'practitioners',
-        },
-        () => {
-          loadPractitioners()
-        }
-      )
-      .subscribe()
-
-    return () => {
-      subscription.unsubscribe()
-    }
-  }, [])
-
-  const loadPractitioners = async () => {
+  const loadPractitioners = useCallback(async () => {
     try {
       setIsLoading(true)
       const { data, error } = await supabase
@@ -74,7 +48,22 @@ export default function PractitionerList({
     } finally {
       setIsLoading(false)
     }
-  }
+  }, [])
+
+  useEffect(() => {
+    queueMicrotask(() => { void loadPractitioners() })
+
+    const subscription = supabase
+      .channel('practitioners-changes')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'practitioners' },
+        () => { void loadPractitioners() }
+      )
+      .subscribe()
+
+    return () => { void subscription.unsubscribe() }
+  }, [loadPractitioners])
 
   const filteredPractitioners = practitioners.filter((p) =>
     p.full_name.toLowerCase().includes(searchTerm.toLowerCase())

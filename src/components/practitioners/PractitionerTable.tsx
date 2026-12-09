@@ -1,8 +1,7 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import { createPortal } from 'react-dom'
 import { MoreVertical, Trash2 } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
-import { cn } from '@/lib/cn'
 import { callPractitionersAPI } from '@/lib/practitioner-api'
 
 interface Practitioner {
@@ -50,32 +49,7 @@ export default function PractitionerTable({
   const [userIsAdmin, setUserIsAdmin] = useState(false)
   const menuButtonRef = useRef<HTMLButtonElement | null>(null)
 
-  useEffect(() => {
-    loadPractitioners()
-    checkUserRole()
-
-    // 訂閱實時更新
-    const subscription = supabase
-      .channel('practitioners-changes')
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'practitioners',
-        },
-        () => {
-          loadPractitioners()
-        }
-      )
-      .subscribe()
-
-    return () => {
-      subscription.unsubscribe()
-    }
-  }, [])
-
-  const checkUserRole = async () => {
+  const checkUserRole = useCallback(async () => {
     try {
       const { data: { user } } = await supabase.auth.getUser()
       if (!user) return
@@ -90,7 +64,7 @@ export default function PractitionerTable({
     } catch (error) {
       console.error('Failed to check user role:', error)
     }
-  }
+  }, [])
 
   // 點擊外部關閉菜單
   useEffect(() => {
@@ -110,7 +84,7 @@ export default function PractitionerTable({
     }
   }, [openMenuId])
 
-  const loadPractitioners = async () => {
+  const loadPractitioners = useCallback(async () => {
     try {
       setIsLoading(true)
       const { data, error } = await supabase
@@ -164,7 +138,25 @@ export default function PractitionerTable({
     } finally {
       setIsLoading(false)
     }
-  }
+  }, [])
+
+  useEffect(() => {
+    queueMicrotask(() => {
+      void loadPractitioners()
+      void checkUserRole()
+    })
+
+    const subscription = supabase
+      .channel('practitioners-changes')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'practitioners' },
+        () => { void loadPractitioners() }
+      )
+      .subscribe()
+
+    return () => { void subscription.unsubscribe() }
+  }, [checkUserRole, loadPractitioners])
 
   const handleDelete = async (id: string) => {
     try {

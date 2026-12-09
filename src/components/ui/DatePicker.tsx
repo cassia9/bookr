@@ -55,7 +55,7 @@ export default function DatePicker({
   useEffect(() => {
     if (value) {
       const [y, m] = value.split('-').map(Number)
-      setView({ y, m: m - 1 })
+      queueMicrotask(() => setView({ y, m: m - 1 }))
     }
   }, [value])
 

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { CalendarRange, Check, UserRound } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { callPractitionersAPI } from '@/lib/practitioner-api'
@@ -49,10 +49,7 @@ export default function PractitionerForm({ storeId, practitionerId, onSuccess, o
   const [loadingServices, setLoadingServices] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
-  useEffect(() => { loadServices() }, [])
-  useEffect(() => { if (practitionerId) loadPractitioner() }, [practitionerId])
-
-  async function loadServices() {
+  const loadServices = useCallback(async () => {
     try {
       const { data, error } = await supabase
         .from('services')
@@ -62,14 +59,14 @@ export default function PractitionerForm({ storeId, practitionerId, onSuccess, o
         .order('name')
       if (error) throw error
       setServices(data || [])
-    } catch (err) {
+    } catch {
       setError('無法載入課程列表')
     } finally {
       setLoadingServices(false)
     }
-  }
+  }, [])
 
-  async function loadPractitioner() {
+  const loadPractitioner = useCallback(async () => {
     if (!practitionerId) return
     try {
       setLoading(true)
@@ -85,14 +82,21 @@ export default function PractitionerForm({ storeId, practitionerId, onSuccess, o
         name: p.full_name,
         color_hex: p.color,
         bio: p.bio || '',
-        service_ids: ps.map((s: any) => s.service_id),
+        service_ids: ps.map(s => s.service_id),
       })
     } catch {
       setError('無法載入老師資料')
     } finally {
       setLoading(false)
     }
-  }
+  }, [practitionerId])
+
+  useEffect(() => {
+    queueMicrotask(() => { void loadServices() })
+  }, [loadServices])
+  useEffect(() => {
+    if (practitionerId) queueMicrotask(() => { void loadPractitioner() })
+  }, [loadPractitioner, practitionerId])
 
   function toggleService(id: string) {
     setForm(f => ({
@@ -103,8 +107,8 @@ export default function PractitionerForm({ storeId, practitionerId, onSuccess, o
     }))
   }
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault()
+  async function handleSubmit(e?: React.FormEvent) {
+    e?.preventDefault()
     setError(null)
     if (!form.name.trim()) { setError('老師名字不能為空'); return }
     if (form.service_ids.length === 0) { setError('至少要選擇一個課程'); return }
@@ -149,7 +153,7 @@ export default function PractitionerForm({ storeId, practitionerId, onSuccess, o
             取消
           </Button>
           <Button variant="primary" className="flex-1" loading={loading} disabled={!isValid}
-            onClick={handleSubmit as any}>
+            onClick={() => { void handleSubmit() }}>
             {isEdit ? '更新老師' : '新增老師'}
           </Button>
         </div>

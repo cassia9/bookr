@@ -5,13 +5,14 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
 import * as BookingAPI from '@/lib/bookings/api'
+import { PractitionerSummary, ServiceSummary } from '@/types/booking'
 
 interface BookingStep2Props {
-  selectedPractitioner: any | null
-  selectedService: any | null
+  selectedPractitioner: PractitionerSummary | null
+  selectedService: ServiceSummary | null
   storeId: string | null
-  onPractitionerChange: (practitioner: any) => void
-  onServiceChange: (service: any) => void
+  onPractitionerChange: (practitioner: PractitionerSummary) => void
+  onServiceChange: (service: ServiceSummary | null) => void
 }
 
 export default function BookingStep2({
@@ -21,8 +22,8 @@ export default function BookingStep2({
   onPractitionerChange,
   onServiceChange,
 }: BookingStep2Props) {
-  const [practitioners, setPractitioners] = useState<any[]>([])
-  const [services, setServices] = useState<any[]>([])
+  const [practitioners, setPractitioners] = useState<PractitionerSummary[]>([])
+  const [services, setServices] = useState<ServiceSummary[]>([])
   const [isLoadingPractitioners, setIsLoadingPractitioners] = useState(true)
   const [isLoadingServices, setIsLoadingServices] = useState(false)
 
@@ -52,7 +53,7 @@ export default function BookingStep2({
   }, [storeId])
 
   // 選擇老師時，載入該老師的課程
-  const handleSelectPractitioner = async (practitioner: any) => {
+  const handleSelectPractitioner = async (practitioner: PractitionerSummary) => {
     onPractitionerChange(practitioner)
 
     try {

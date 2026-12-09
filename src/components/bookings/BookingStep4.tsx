@@ -3,10 +3,12 @@
  * 顯示預約摘要和備註欄位
  */
 
+import { Client, PractitionerSummary, ServiceSummary } from '@/types/booking'
+
 interface BookingStep4Props {
-  client: any | null
-  practitioner: any | null
-  service: any | null
+  client: Client | null
+  practitioner: PractitionerSummary | null
+  service: ServiceSummary | null
   startTime: string
   endTime: string
   notes: string

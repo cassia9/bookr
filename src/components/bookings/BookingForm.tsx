@@ -7,7 +7,7 @@
 import { useState, useEffect } from 'react'
 import { ChevronLeft, ChevronRight, AlertCircle } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
-import { BookingStep, BookingFormState, Client, Booking } from '@/types/booking'
+import { BookingStep, BookingFormState } from '@/types/booking'
 import * as BookingAPI from '@/lib/bookings/api'
 import BookingStep1 from './BookingStep1'
 import BookingStep2 from './BookingStep2'
@@ -39,7 +39,6 @@ export default function BookingForm({
   })
 
   const [storeId, setStoreId] = useState<string | null>(null)
-  const [editingBooking, setEditingBooking] = useState<Booking | null>(null)
 
   useEffect(() => {
     if (!isOpen) return
@@ -67,8 +66,6 @@ export default function BookingForm({
             .single()
 
           if (booking) {
-            setEditingBooking(booking)
-
             // 並行加載客戶、從業人員、服務的完整數據
             const [
               { data: clientData },
@@ -250,6 +247,10 @@ export default function BookingForm({
                 }))
               }}
               onServiceChange={(service) => {
+                if (!service) {
+                  setState(prev => ({ ...prev, selectedService: null }))
+                  return
+                }
                 setState(prev => ({
                   ...prev,
                   selectedService: service,

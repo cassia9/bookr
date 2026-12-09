@@ -46,7 +46,7 @@ function dependencies(overrides: Record<string, unknown> = {}) {
       basicId: "@bookrtest",
       displayName: "Bookr 測試官方帳號",
     }),
-    configure: async (_configuration: LineMessagingConfiguration) => ({ status: "active" }),
+    configure: async () => ({ status: "active" }),
     enqueueTest: async () => "90000000-0000-4000-8000-000000000001",
     ...overrides,
   }
