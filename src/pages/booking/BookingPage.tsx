@@ -69,8 +69,6 @@ interface PublicBookingCatalog {
   practitioners: PublicPractitioner[]
 }
 
-type ServiceSort = 'recommended' | 'duration_asc' | 'duration_desc' | 'price_asc' | 'price_desc'
-
 interface BookingDraft {
   service:            PublicService | null
   practitionerChoice: PublicPractitioner | null
@@ -138,7 +136,6 @@ export default function BookingPage() {
   const [practitioners, setPractitioners] = useState<PublicPractitioner[]>([])
   const [storeClosures, setStoreClosures] = useState<PublicStoreClosure[]>([])
   const [serviceCategoryFilter, setServiceCategoryFilter] = useState('all')
-  const [serviceSort, setServiceSort] = useState<ServiceSort>('recommended')
 
   // LINE LIFF state
   const [lineAvatar, setLineAvatar] = useState<string | null>(null)
@@ -312,7 +309,7 @@ export default function BookingPage() {
   // ── Error / not found ──────────────────────────────────────────────
   if (storeErrorKey) {
     return (
-      <div className="min-h-dvh bg-slate-50 flex items-center justify-center px-6">
+      <div className="min-h-dvh bg-[#F7F8F5] flex items-center justify-center px-6">
         <div className="text-center">
           <AlertCircle size={48} strokeWidth={1.5} className="mx-auto text-slate-300 mb-4" />
           <p className="font-semibold text-slate-700 mb-1">{t(storeErrorKey)}</p>
@@ -323,33 +320,11 @@ export default function BookingPage() {
   }
 
   return (
-    <div className="min-h-dvh bg-slate-50 flex flex-col">
+    <div className="min-h-dvh bg-[#F7F8F5] flex flex-col text-slate-900">
       {/* Store header */}
-      <div className="bg-white pt-safe">
-        <div className="h-20 bg-gradient-to-br from-indigo-50 to-violet-50" />
-        <div className="max-w-md mx-auto px-4 pb-2 flex items-end gap-3 -mt-10">
-          <div className="w-20 h-20 rounded-3xl overflow-hidden shadow-xl ring-4 ring-white shrink-0 relative z-10">
-            {store?.logo_url ? (
-              <img src={store.logo_url} alt={store.name} className="w-full h-full object-cover" />
-            ) : (
-              <div className="w-full h-full bg-indigo-600 flex items-center justify-center text-white font-bold text-3xl">
-                {store?.name?.[0] ?? ''}
-              </div>
-            )}
-          </div>
-          <div className="pb-1 min-w-0 flex-1">
-            <p className="font-bold text-slate-900 text-base leading-snug truncate">
-              {store?.name ?? t('common.loading')}
-            </p>
-            {store?.address && (
-              <p className="text-xs text-slate-400 flex items-center gap-1 mt-0.5 truncate">
-                <MapPin size={10} strokeWidth={1.5} className="shrink-0" />{store.address}
-              </p>
-            )}
-          </div>
-        </div>
-        <div className="mx-auto flex max-w-md items-center justify-end gap-2 px-4 pb-3">
-          <div className="w-36">
+      <div className="bg-[#1F211C] pt-safe text-white">
+        <div className="max-w-md mx-auto px-4 pt-5">
+          <div className="mb-4 ml-auto w-36">
             <Select
               value={locale}
               onChange={value => value && setLocale(value as PublicLocale)}
@@ -358,20 +333,41 @@ export default function BookingPage() {
               ariaLabel={t('language.label')}
             />
           </div>
+        </div>
+        <div className="max-w-md mx-auto px-4 pb-4 flex items-center gap-3">
+          <div className="w-16 h-16 rounded-2xl overflow-hidden shadow-xl ring-2 ring-white/20 shrink-0 relative z-10">
+            {store?.logo_url ? (
+              <img src={store.logo_url} alt={store.name} className="w-full h-full object-cover" />
+            ) : (
+              <div className="w-full h-full bg-white/10 flex items-center justify-center text-white font-bold text-3xl">
+                {store?.name?.[0] ?? ''}
+              </div>
+            )}
+          </div>
+          <div className="pb-1 min-w-0 flex-1">
+            <p className="font-semibold text-white text-base leading-snug truncate">
+              {store?.name ?? t('common.loading')}
+            </p>
+            {store?.address && (
+              <p className="text-xs text-white/55 flex items-center gap-1 mt-0.5 truncate">
+                <MapPin size={10} strokeWidth={1.5} className="shrink-0" />{store.address}
+              </p>
+            )}
+          </div>
           {resolvedStoreId && (
             <Link to={`/book/${storeParam || resolvedStoreId}/me?lang=${locale}`}>
-              <Button type="button" variant="secondary" size="sm" className="whitespace-nowrap">
+              <Button type="button" variant="secondary" size="sm" className="whitespace-nowrap border-white/15 bg-white/10 text-white hover:bg-white/15">
                 <CalendarDays size={15} /> {t('booking.myBookings')}
               </Button>
             </Link>
           )}
         </div>
-        <div className="border-b border-slate-100" />
+        <div className="border-b border-white/10" />
       </div>
 
       {/* Step bar */}
       {step < 6 && (
-        <div className="bg-white border-b border-slate-100">
+        <div className="bg-[#F7F8F5] border-b border-slate-200/70">
           <div className="max-w-md mx-auto px-4 py-3">
             <div className="flex items-center gap-1">
               {([
@@ -389,15 +385,15 @@ export default function BookingPage() {
                     <div className="flex flex-col items-center">
                       <div className={cn(
                         'w-6 h-6 rounded-full flex items-center justify-center text-xs font-semibold transition-all',
-                        done   ? 'bg-indigo-600 text-white' :
-                        active ? 'bg-indigo-100 text-indigo-700 ring-2 ring-indigo-400' :
+                        done   ? 'bg-[#83B842] text-white' :
+                        active ? 'bg-[#EFF6E3] text-[#64852E] ring-2 ring-[#8FC34A]' :
                                  'bg-slate-100 text-slate-400',
                       )}>
                         {done ? '✓' : s}
                       </div>
                       <span className={cn(
                         'text-[10px] mt-0.5 font-medium',
-                        active ? 'text-indigo-600' : 'text-slate-400',
+                        active ? 'text-[#64852E]' : 'text-slate-400',
                       )}>
                         {t(labelKey)}
                       </span>
@@ -405,7 +401,7 @@ export default function BookingPage() {
                     {i < 4 && (
                       <div className={cn(
                         'flex-1 h-0.5 mx-1 mb-4 rounded-full',
-                        done ? 'bg-indigo-400' : 'bg-slate-200',
+                        done ? 'bg-[#83B842]' : 'bg-slate-200',
                       )} />
                     )}
                   </div>
@@ -424,9 +420,7 @@ export default function BookingPage() {
             services={services}
             categories={categories}
             categoryFilter={serviceCategoryFilter}
-            sort={serviceSort}
             onCategoryFilterChange={setServiceCategoryFilter}
-            onSortChange={setServiceSort}
             onSelect={svc => { setDraft(d => ({ ...d, service: svc })); setStep(2) }}
           />
         )}
@@ -515,25 +509,22 @@ export default function BookingPage() {
 
 // ── Step 1: 選擇服務 ───────────────────────────────────────────────────
 
-function sortServices(services: PublicService[], sort: ServiceSort, locale: PublicLocale) {
+function sortServicesByStroke(services: PublicService[]) {
+  let collator: Intl.Collator
+  try {
+    collator = new Intl.Collator('zh-Hant-TW-u-co-stroke', {
+      numeric: true,
+      sensitivity: 'base',
+    })
+  } catch {
+    collator = new Intl.Collator('zh-Hant-TW', {
+      numeric: true,
+      sensitivity: 'base',
+    })
+  }
+
   return [...services].sort((left, right) => {
-    let comparison: number
-
-    if (sort === 'duration_asc' || sort === 'duration_desc') {
-      comparison = left.duration_minutes - right.duration_minutes
-      if (sort === 'duration_desc') comparison *= -1
-      if (comparison === 0) comparison = left.price - right.price
-    } else if (sort === 'price_asc' || sort === 'price_desc') {
-      comparison = left.price - right.price
-      if (sort === 'price_desc') comparison *= -1
-      if (comparison === 0) comparison = left.duration_minutes - right.duration_minutes
-    } else {
-      comparison = left.duration_minutes - right.duration_minutes
-      if (comparison === 0) comparison = left.price - right.price
-    }
-
-    if (comparison !== 0) return comparison
-    comparison = left.name.localeCompare(right.name, locale, { numeric: true, sensitivity: 'base' })
+    const comparison = collator.compare(left.name, right.name)
     return comparison !== 0 ? comparison : left.id.localeCompare(right.id)
   })
 }
@@ -543,28 +534,17 @@ function Step1Service({
   services,
   categories,
   categoryFilter,
-  sort,
   onCategoryFilterChange,
-  onSortChange,
   onSelect,
 }: {
   i18n: PublicI18n
   services: PublicService[]
   categories: PublicServiceCategory[]
   categoryFilter: string
-  sort: ServiceSort
   onCategoryFilterChange: (categoryId: string) => void
-  onSortChange: (sort: ServiceSort) => void
   onSelect: (s: PublicService) => void
 }) {
   const { locale, t } = i18n
-  const serviceSortOptions = [
-    { value: 'recommended', label: t('booking.service.sortRecommended') },
-    { value: 'duration_asc', label: t('booking.service.sortDurationAsc') },
-    { value: 'duration_desc', label: t('booking.service.sortDurationDesc') },
-    { value: 'price_asc', label: t('booking.service.sortPriceAsc') },
-    { value: 'price_desc', label: t('booking.service.sortPriceDesc') },
-  ]
   const visibleCategories = categories
     .filter(category => services.some(service => service.category_id === category.id))
     .sort((left, right) => (
@@ -592,12 +572,12 @@ function Step1Service({
   const displayedGroups = (categoryFilter === 'all'
     ? groups
     : groups.filter(group => group.id === categoryFilter))
-    .map(group => ({ ...group, services: sortServices(group.services, sort, locale) }))
+    .map(group => ({ ...group, services: sortServicesByStroke(group.services) }))
 
   return (
     <div>
       <h2 className="text-lg font-semibold text-slate-900 mb-1">{t('booking.service.title')}</h2>
-      <p className="text-sm text-slate-400 mb-4">{t('booking.service.subtitle')}</p>
+      <p className="text-sm text-slate-500 mb-4">{t('booking.service.subtitle')}</p>
       {services.length === 0 ? (
         <div className="text-center py-12 text-slate-400">{t('booking.service.empty')}</div>
       ) : (
@@ -628,29 +608,11 @@ function Step1Service({
             </div>
           </div>
 
-          <div className="mb-5 mt-2 rounded-2xl border border-slate-100 bg-white p-3 shadow-sm">
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <p className="text-xs font-semibold text-slate-700">{t('booking.service.sortTitle')}</p>
-                <p className="mt-0.5 text-[11px] text-slate-400">{t('booking.service.sortHelp')}</p>
-              </div>
-              <div className="w-40 shrink-0">
-                <Select
-                  value={sort}
-                  onChange={value => {
-                    if (value) onSortChange(value as ServiceSort)
-                  }}
-                  options={serviceSortOptions}
-                />
-              </div>
-            </div>
-          </div>
-
           <div className="space-y-6">
             {displayedGroups.map(group => (
               <section key={group.id}>
                 <div className="mb-2 flex items-center justify-between">
-                  <h3 className="text-sm font-semibold text-slate-700">{group.name}</h3>
+                  <h3 className="text-sm font-semibold text-[#64852E]">{group.name}</h3>
                   <span className="text-xs text-slate-400">{t('booking.service.count', { count: group.services.length })}</span>
                 </div>
                 <div className="space-y-3">
@@ -660,7 +622,7 @@ function Step1Service({
                       type="button"
                       variant="ghost"
                       onClick={() => onSelect(svc)}
-                      className="h-auto w-full justify-start rounded-2xl border border-slate-100 bg-white p-4 text-left shadow-sm hover:border-indigo-300 hover:bg-white hover:shadow-md"
+                      className="h-auto w-full justify-start rounded-[28px] border border-slate-200 bg-white p-4 text-left shadow-sm hover:border-[#B9D78A] hover:bg-white hover:shadow-md"
                     >
                       <div className="flex w-full items-center justify-between gap-3">
                         <div className="min-w-0 flex-1">
@@ -675,7 +637,7 @@ function Step1Service({
                               <Clock size={12} strokeWidth={1.5} /> {t('booking.service.minutes', { count: svc.duration_minutes })}
                             </span>
                             {svc.price > 0 && (
-                              <span className="text-xs font-semibold text-indigo-600">
+                              <span className="text-xs font-semibold text-[#64852E]">
                                 NT$ {svc.price.toLocaleString()}
                               </span>
                             )}
@@ -715,13 +677,13 @@ function Step2Practitioner({ i18n, practitioners, selected, onSelect, onBack }: 
     <div>
       <BackButton onClick={onBack} label={t('common.back')} />
       <h2 className="text-lg font-semibold text-slate-900 mb-1">{t('booking.practitioner.title')}</h2>
-      <p className="text-sm text-slate-400 mb-5">{t('booking.practitioner.subtitle')}</p>
+      <p className="text-sm text-slate-500 mb-5">{t('booking.practitioner.subtitle')}</p>
       <div className="space-y-3">
         <button
           onClick={() => onSelect(null)}
           className={cn(
-            'w-full text-left bg-white rounded-2xl border shadow-sm p-4 hover:border-indigo-300 active:scale-[0.98] transition-all',
-            selected === null ? 'border-indigo-400 ring-2 ring-indigo-100' : 'border-slate-100',
+            'w-full text-left bg-white rounded-[28px] border shadow-sm p-4 hover:border-[#B9D78A] active:scale-[0.98] transition-all',
+            selected === null ? 'border-[#8FC34A] ring-2 ring-[#E8F7CB]' : 'border-slate-200',
           )}
         >
           <div className="flex items-center gap-3">
@@ -740,13 +702,13 @@ function Step2Practitioner({ i18n, practitioners, selected, onSelect, onBack }: 
             key={p.id}
             onClick={() => onSelect(p)}
             className={cn(
-              'w-full text-left bg-white rounded-2xl border shadow-sm p-4 hover:border-indigo-300 active:scale-[0.98] transition-all',
-              selected?.id === p.id ? 'border-indigo-400 ring-2 ring-indigo-100' : 'border-slate-100',
+              'w-full text-left bg-white rounded-[28px] border shadow-sm p-4 hover:border-[#B9D78A] active:scale-[0.98] transition-all',
+              selected?.id === p.id ? 'border-[#8FC34A] ring-2 ring-[#E8F7CB]' : 'border-slate-200',
             )}
           >
             <div className="flex items-center gap-3">
               <div className="w-11 h-11 rounded-full flex items-center justify-center text-white font-bold shrink-0"
-                style={{ backgroundColor: p.color ?? '#6366f1' }}>
+                style={{ backgroundColor: p.color ?? '#6F9D2D' }}>
                 {p.full_name[0]}
               </div>
               <div>
@@ -793,7 +755,7 @@ function Step3Date({ i18n, closures, onSelect, onBack }: {
     <div>
       <BackButton onClick={onBack} label={t('common.back')} />
       <h2 className="text-lg font-semibold text-slate-900 mb-1">{t('booking.date.title')}</h2>
-      <p className="text-sm text-slate-400 mb-5">{t('booking.date.subtitle')}</p>
+      <p className="text-sm text-slate-500 mb-5">{t('booking.date.subtitle')}</p>
 
       <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-4">
         <div className="flex items-center justify-between mb-4">
@@ -846,8 +808,8 @@ function Step3Date({ i18n, closures, onSelect, onBack }: {
                   'relative aspect-square flex items-center justify-center rounded-xl text-sm font-medium transition-all',
                   fullDayClosure ? 'bg-rose-50 text-rose-300 cursor-not-allowed' :
                   disabled  ? 'text-slate-200 cursor-not-allowed' :
-                  isToday   ? 'bg-indigo-50 text-indigo-600 font-bold hover:bg-indigo-100' :
-                              'text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 active:scale-95',
+                  isToday   ? 'bg-[#EFF6E3] text-[#64852E] font-bold hover:bg-[#E8F7CB]' :
+                              'text-slate-700 hover:bg-[#EFF6E3] hover:text-[#64852E] active:scale-95',
                 )}
               >
                 {i + 1}
@@ -900,8 +862,8 @@ function SlotGroup({ label, items, selected, onSelect }: {
             className={cn(
               'py-3.5 rounded-2xl border text-sm font-semibold transition-all active:scale-95',
               selected?.slot_time === slot.slot_time && selected?.practitioner_id === slot.practitioner_id
-                ? 'bg-indigo-600 text-white border-indigo-600 shadow-md shadow-indigo-200'
-                : 'bg-white text-slate-700 border-slate-200 hover:border-indigo-300 hover:text-indigo-600',
+                ? 'bg-[#6F9D2D] text-white border-[#6F9D2D] shadow-md shadow-[#D9E9BD]'
+                : 'bg-white text-slate-700 border-slate-200 hover:border-[#B9D78A] hover:text-[#64852E]',
             )}
           >
             <span className="tabular-nums">{slot.slot_time}</span>
@@ -986,7 +948,7 @@ function Step4Time({ i18n, storeId, date, serviceId, practitionerId, selected, n
     <div>
       <BackButton onClick={onBack} label={t('common.back')} />
       <h2 className="text-lg font-semibold text-slate-900 mb-1">{t('booking.time.title')}</h2>
-      <p className="text-sm text-slate-400 mb-5">{dateLabel}</p>
+      <p className="text-sm text-slate-500 mb-5">{dateLabel}</p>
 
       {notice && (
         <div className="mb-4 flex items-start gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
@@ -997,7 +959,7 @@ function Step4Time({ i18n, storeId, date, serviceId, practitionerId, selected, n
 
       {loading ? (
         <div className="flex justify-center py-16">
-          <div className="w-7 h-7 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin" />
+          <div className="w-7 h-7 border-2 border-[#6F9D2D] border-t-transparent rounded-full animate-spin" />
         </div>
       ) : loadError ? (
         <div className="rounded-2xl border border-red-100 bg-red-50 px-4 py-8 text-center text-sm text-red-600">
@@ -1009,7 +971,7 @@ function Step4Time({ i18n, storeId, date, serviceId, practitionerId, selected, n
           <p className="font-medium text-slate-500">{t('booking.time.empty')}</p>
           <p className="text-sm text-slate-400 mt-1">{t('booking.time.emptyHelp')}</p>
           <button onClick={onBack}
-            className="mt-4 px-4 py-2 rounded-xl bg-indigo-50 text-indigo-600 text-sm font-medium hover:bg-indigo-100 transition">
+            className="mt-4 px-4 py-2 rounded-xl bg-[#EFF6E3] text-[#64852E] text-sm font-medium hover:bg-[#E8F7CB] transition">
             {t('booking.time.backToDate')}
           </button>
         </div>
@@ -1081,17 +1043,17 @@ function Step5Info({
       <p className="text-sm text-slate-400 mb-5">{t('booking.details.subtitle')}</p>
 
       {/* Summary card */}
-      <div className="bg-indigo-50 rounded-2xl p-4 mb-5 space-y-2">
+      <div className="bg-[#EFF6E3] rounded-2xl p-4 mb-5 space-y-2">
         <div className="flex items-center gap-2 text-sm">
           <div className="w-5 h-5 rounded-full shrink-0 flex items-center justify-center text-white text-xs font-bold"
-            style={{ backgroundColor: draft.slot?.practitioner_color ?? '#6366f1' }}>
+            style={{ backgroundColor: draft.slot?.practitioner_color ?? '#6F9D2D' }}>
             {draft.slot?.practitioner_name?.[0] ?? '?'}
           </div>
           <span className="font-medium text-slate-900">{draft.slot?.practitioner_name}</span>
         </div>
-        <p className="text-sm text-indigo-700 font-semibold">{draft.service?.name}</p>
+        <p className="text-sm text-[#64852E] font-semibold">{draft.service?.name}</p>
         <p className="text-sm text-slate-600 flex items-center gap-1.5">
-          <Clock size={13} strokeWidth={1.5} className="text-indigo-400" />
+          <Clock size={13} strokeWidth={1.5} className="text-[#83B842]" />
           {dateLabel} {draft.slot?.slot_time}
           <span className="text-slate-400">（{t('booking.service.minutes', { count: draft.service?.duration_minutes ?? 0 })}）</span>
         </p>
@@ -1141,7 +1103,7 @@ function Step5Info({
               </Button>
             </div>
           ) : (
-            <div className="flex items-start gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3">
+            <div className="flex items-start gap-2 rounded-2xl border border-slate-200 bg-[#F7F8F5] px-4 py-3">
               <AlertCircle size={16} className="mt-0.5 shrink-0 text-slate-500" />
               <p className="text-xs leading-5 text-slate-600">{t('booking.details.lineFriendUnknown')}</p>
             </div>
@@ -1293,7 +1255,7 @@ function Step6Success({ i18n, store, draft, confirmedId, confirmedStatus, onRebo
       <div className="w-full bg-white rounded-3xl border border-slate-100 shadow-lg overflow-hidden">
         <div className={cn(
           'px-5 py-4 text-white',
-          isPending ? 'bg-amber-500' : 'bg-indigo-600',
+          isPending ? 'bg-amber-500' : 'bg-[#6F9D2D]',
         )}>
           <p className="text-xs opacity-70 mb-0.5">{store?.name}</p>
           <p className="font-bold text-lg">{draft.service?.name}</p>
@@ -1308,7 +1270,7 @@ function Step6Success({ i18n, store, draft, confirmedId, confirmedStatus, onRebo
           <ConfirmRow label={t('booking.success.practitioner')}>
             <div className="flex items-center gap-2">
               <div className="w-6 h-6 rounded-full flex items-center justify-center text-white text-xs font-bold"
-                style={{ backgroundColor: draft.slot?.practitioner_color ?? '#6366f1' }}>
+            style={{ backgroundColor: draft.slot?.practitioner_color ?? '#6F9D2D' }}>
                 {draft.slot?.practitioner_name?.[0]}
               </div>
               <span className="text-sm font-semibold text-slate-900">{draft.slot?.practitioner_name}</span>
@@ -1325,7 +1287,7 @@ function Step6Success({ i18n, store, draft, confirmedId, confirmedStatus, onRebo
           )}
         </div>
 
-        <div className="px-5 py-3 bg-slate-50 border-t border-slate-100">
+        <div className="px-5 py-3 bg-[#F7F8F5] border-t border-slate-100">
           <p className="text-xs text-slate-400 text-center">
             {t('booking.success.number')}<span className="font-mono text-slate-500">{confirmedId.slice(0, 8).toUpperCase()}</span>
           </p>
@@ -1335,13 +1297,13 @@ function Step6Success({ i18n, store, draft, confirmedId, confirmedStatus, onRebo
       <p className="text-xs text-slate-400 mt-4 text-center">
         {t('booking.success.changeHelp')}
         {store?.phone && (
-          <> <a href={`tel:${store.phone}`} className="text-indigo-500 font-medium ml-1">{store.phone}</a></>
+          <> <a href={`tel:${store.phone}`} className="text-[#64852E] font-medium ml-1">{store.phone}</a></>
         )}
       </p>
 
       <button
         onClick={onRebook}
-        className="mt-5 w-full py-3.5 rounded-2xl border border-slate-200 text-slate-600 text-sm font-medium hover:bg-slate-50 active:scale-[0.98] transition-all"
+        className="mt-5 w-full py-3.5 rounded-2xl border border-slate-200 text-slate-600 text-sm font-medium hover:bg-white active:scale-[0.98] transition-all"
       >
         {t('booking.success.rebook')}
       </button>
@@ -1354,7 +1316,7 @@ function Step6Success({ i18n, store, draft, confirmedId, confirmedStatus, onRebo
 function BackButton({ onClick, label }: { onClick: () => void; label: string }) {
   return (
     <button onClick={onClick}
-      className="flex items-center gap-1 text-sm text-slate-400 hover:text-indigo-600 transition-colors mb-5 -ml-1 min-h-[44px]">
+      className="flex items-center gap-1 text-sm text-slate-400 hover:text-[#64852E] transition-colors mb-5 -ml-1 min-h-[44px]">
       <ChevronLeft size={18} strokeWidth={2} />
       {label}
     </button>
