@@ -1,7 +1,7 @@
-import { createClient } from "npm:@supabase/supabase-js@2.106.1"
+import { createClient } from "@supabase/supabase-js"
 
 const requireEnv = (name: string): string => {
-  const value = Deno.env.get(name)
+  const value = process.env[name]
   if (!value) throw new Error(`缺少本地環境變數：${name}`)
   return value
 }
@@ -63,6 +63,15 @@ const { error: profileError } = await supabase.from("users").upsert({
 })
 
 if (profileError) throw profileError
+
+const { error: platformAdminError } = await supabase.from("platform_admins").upsert({
+  user_id: user.id,
+  email,
+  full_name: "本地平台管理員",
+  active: true,
+})
+
+if (platformAdminError) throw platformAdminError
 
 const localClient = createClient(supabaseUrl, publishableKey, {
   auth: {
