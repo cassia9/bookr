@@ -19,6 +19,7 @@ import TodayPage from './pages/admin/TodayPage'
 import AcceptInvitationPage from './pages/auth/AcceptInvitationPage'
 import BookingPage from './pages/booking/BookingPage'
 import CustomerCenterPage from './pages/booking/CustomerCenterPage'
+import PlatformDashboardPage from './pages/platform/PlatformDashboardPage'
 
 function BookingEntryPage() {
   const location = useLocation()
@@ -51,6 +52,15 @@ export default function App() {
           <Route path="/auth/accept-invitation" element={<AcceptInvitationPage />} />
           <Route path="/book/:storeId" element={<BookingEntryPage />} />
           <Route path="/book/:storeId/me" element={<CustomerCenterPage />} />
+
+          <Route
+            path="/platform"
+            element={
+              <ProtectedRoute>
+                <PlatformDashboardPage />
+              </ProtectedRoute>
+            }
+          />
 
           <Route
             path="/admin"
