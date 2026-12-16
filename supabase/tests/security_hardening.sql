@@ -65,8 +65,8 @@ SELECT extensions.is(
     WHERE n.nspname = 'public'
       AND has_function_privilege('authenticated', p.oid, 'EXECUTE')
   ),
-  49::BIGINT,
-  'authenticated 只有四十九支必要 RPC／輔助函式'
+  53::BIGINT,
+  'authenticated 只有五十三支必要 RPC／輔助函式'
 );
 
 SELECT extensions.ok(
@@ -125,7 +125,11 @@ SELECT extensions.ok(
         'preview_practitioner_leave_conflicts',
         'preview_practitioner_leave_window_conflicts',
         'upsert_booking_with_voucher_admin_override',
-        'create_recurring_bookings_with_voucher_admin_override'
+        'create_recurring_bookings_with_voucher_admin_override',
+        'is_platform_admin',
+        'platform_list_stores',
+        'platform_create_store',
+        'platform_get_store_overview'
       ])
   ),
   'authenticated RPC 全部位於白名單'
@@ -228,12 +232,15 @@ SELECT extensions.is(
         'booking_recurrence_series',
         'line_rich_menu_sets',
         'line_rich_menu_publications',
-        'line_rich_menu_daily_metrics'
+        'line_rich_menu_daily_metrics',
+        'platform_admins',
+        'store_provisioning',
+        'platform_audit_logs'
       ])
       AND c.relrowsecurity
   ),
-  26::BIGINT,
-  '二十六張核心資料表全部啟用 RLS'
+  29::BIGINT,
+  '二十九張核心資料表全部啟用 RLS'
 );
 
 SELECT extensions.is(
