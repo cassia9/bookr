@@ -79,6 +79,7 @@ export interface Database {
       }
       users: {
         Row: {
+          membership_id: string
           id: string
           email: string
           full_name: string
@@ -89,8 +90,9 @@ export interface Database {
           invited_by: string | null
           invited_at: string | null
           deleted_at: string | null
+          store_name?: string
         }
-        Insert: Omit<Database['public']['Tables']['users']['Row'], 'id' | 'created_at'>
+        Insert: Omit<Database['public']['Tables']['users']['Row'], 'membership_id' | 'id' | 'created_at' | 'store_name'>
         Update: Partial<Database['public']['Tables']['users']['Insert']>
       }
       practitioners: {
@@ -602,6 +604,64 @@ export interface Database {
       }
     }
     Functions: {
+      list_my_store_memberships: {
+        Args: Record<string, never>
+        Returns: Array<{
+          membership_id: string
+          store_id: string
+          store_name: string
+          role: UserRole
+          full_name: string
+          practitioner_id: string | null
+        }>
+      }
+      get_current_user_profile: {
+        Args: Record<string, never>
+        Returns: Array<{
+          membership_id: string
+          id: string
+          email: string
+          full_name: string
+          role: UserRole
+          practitioner_id: string | null
+          store_id: string
+          store_name: string
+          created_at: string
+          invited_by: string | null
+          invited_at: string | null
+          updated_at: string | null
+          deleted_at: string | null
+        }>
+      }
+      set_active_store: {
+        Args: { p_store_id: string }
+        Returns: Array<{
+          membership_id: string
+          id: string
+          email: string
+          full_name: string
+          role: UserRole
+          practitioner_id: string | null
+          store_id: string
+          store_name: string
+          created_at: string
+          invited_by: string | null
+          invited_at: string | null
+          updated_at: string | null
+          deleted_at: string | null
+        }>
+      }
+      complete_member_invitation_membership: {
+        Args: { p_invitation_id: string; p_user_id: string; p_full_name: string }
+        Returns: Array<{
+          membership_id: string
+          user_id: string
+          email: string
+          full_name: string
+          role: UserRole
+          store_id: string
+        }>
+      }
       is_platform_admin: {
         Args: Record<string, never>
         Returns: boolean

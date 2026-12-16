@@ -7,9 +7,9 @@ export interface ExistingInvitationMember {
 
 export type ExistingInvitationMemberDecision =
   | { kind: "create" }
+  | { kind: "add_membership"; member: ExistingInvitationMember }
   | { kind: "reactivate"; member: ExistingInvitationMember }
   | { kind: "already_active" }
-  | { kind: "store_conflict" }
   | { kind: "ambiguous" }
 
 export function decideExistingInvitationMember(
@@ -17,11 +17,20 @@ export function decideExistingInvitationMember(
   invitationStoreId: string,
 ): ExistingInvitationMemberDecision {
   if (members.length === 0) return { kind: "create" }
-  if (members.length > 1) return { kind: "ambiguous" }
 
-  const member = members[0]
-  if (member.store_id !== invitationStoreId) return { kind: "store_conflict" }
-  if (!member.deleted_at) return { kind: "already_active" }
+  const sameStoreMembers = members.filter((member) => member.store_id === invitationStoreId)
+  if (sameStoreMembers.length > 1) return { kind: "ambiguous" }
 
-  return { kind: "reactivate", member }
+  const sameStoreMember = sameStoreMembers[0]
+  if (sameStoreMember) {
+    if (!sameStoreMember.deleted_at) return { kind: "already_active" }
+    return { kind: "reactivate", member: sameStoreMember }
+  }
+
+  // 已加入其他店家的同一 Auth 帳號，新增一筆店家成員關係即可。
+  const uniqueUserIds = new Set(members.map((member) => member.id))
+  if (uniqueUserIds.size === 1) {
+    return { kind: "add_membership", member: members[0] }
+  }
+  return { kind: "ambiguous" }
 }

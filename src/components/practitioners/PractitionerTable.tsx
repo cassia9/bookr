@@ -51,14 +51,9 @@ export default function PractitionerTable({
 
   const checkUserRole = useCallback(async () => {
     try {
-      const { data: { user } } = await supabase.auth.getUser()
-      if (!user) return
-
       const { data } = await supabase
-        .from('users')
-        .select('role')
-        .eq('id', user.id)
-        .single()
+        .rpc('get_current_user_profile')
+        .maybeSingle()
 
       setUserIsAdmin(data?.role === 'admin')
     } catch (error) {

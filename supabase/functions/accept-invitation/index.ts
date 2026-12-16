@@ -39,7 +39,8 @@ interface AcceptedMember {
   store_id?: string
 }
 
-interface ReactivatedMemberRow {
+interface CompletedMemberRow {
+  membership_id: string
   user_id: string
   email: string
   full_name: string
@@ -179,8 +180,8 @@ serve(async (req) => {
     const { data: existingMembers, error: existingMemberError } = await adminClient
       .from("users")
       .select("id, email, store_id, deleted_at")
-      .eq("email", invitation.email)
-      .limit(2)
+      .ilike("email", invitation.email)
+      .limit(100)
 
     if (existingMemberError) {
       throw new Error("EXISTING_MEMBER_LOOKUP_FAILED")
@@ -202,17 +203,6 @@ serve(async (req) => {
       }, 409)
     }
 
-    if (existingMemberDecision.kind === "store_conflict") {
-      await adminClient.rpc("release_member_invitation_claim", {
-        p_invitation_id: claimedInvitationId,
-      })
-      claimedInvitationId = null
-      return jsonResponse({
-        error: "This account belongs to another store",
-        code: "ACCOUNT_STORE_CONFLICT",
-      }, 409)
-    }
-
     if (existingMemberDecision.kind === "already_active") {
       await adminClient.rpc("release_member_invitation_claim", {
         p_invitation_id: claimedInvitationId,
@@ -227,7 +217,10 @@ serve(async (req) => {
     let userData: AcceptedMember | null = null
     let auditAction = "USER_REGISTERED"
 
-    if (existingMemberDecision.kind === "reactivate") {
+    if (
+      existingMemberDecision.kind === "reactivate" ||
+      existingMemberDecision.kind === "add_membership"
+    ) {
       const member = existingMemberDecision.member
       const { error: authUpdateError } = await adminClient.auth.admin
         .updateUserById(member.id, {
@@ -248,27 +241,27 @@ serve(async (req) => {
         }, 500)
       }
 
-      const { data: reactivatedUser, error: reactivateError } = await adminClient
-        .rpc("reactivate_member_invitation", {
+      const { data: completedUser, error: completeError } = await adminClient
+        .rpc("complete_member_invitation_membership", {
           p_invitation_id: claimedInvitationId,
           p_user_id: member.id,
           p_full_name: name,
         })
         .single()
 
-      if (reactivateError || !reactivatedUser) {
-        console.error("Member reactivation failed:", reactivateError)
+      if (completeError || !completedUser) {
+        console.error("Member membership completion failed:", completeError)
         await adminClient.rpc("release_member_invitation_claim", {
           p_invitation_id: claimedInvitationId,
         })
         claimedInvitationId = null
         return jsonResponse({
-          error: "Failed to reactivate member profile",
-          code: "MEMBER_REACTIVATION_FAILED",
+          error: "Failed to add member profile",
+          code: "MEMBER_MEMBERSHIP_FAILED",
         }, 500)
       }
 
-      const reactivatedMember = reactivatedUser as ReactivatedMemberRow
+      const reactivatedMember = completedUser as CompletedMemberRow
       userData = {
         id: reactivatedMember.user_id,
         email: reactivatedMember.email,
@@ -277,15 +270,65 @@ serve(async (req) => {
         store_id: reactivatedMember.store_id,
       }
       claimedInvitationId = null
-      auditAction = "USER_REACTIVATED"
+      auditAction = existingMemberDecision.kind === "reactivate"
+        ? "USER_REACTIVATED"
+        : "USER_ADDED_TO_STORE"
     }
 
     if (existingMemberDecision.kind === "create") {
+      // 已有 Auth 帳號但尚未有 users 成員資料（例如平台管理員）也可加入店家。
+      const { data: authUsers, error: authListError } = await adminClient.auth.admin
+        .listUsers({ page: 1, perPage: 1000 })
+
+      if (authListError) throw new Error("AUTH_USER_LOOKUP_FAILED")
+      const existingAuthUser = authUsers.users.find((user) => (
+        user.email?.trim().toLowerCase() === invitation.email.trim().toLowerCase()
+      ))
+
+      if (existingAuthUser) {
+        const { error: authUpdateError } = await adminClient.auth.admin
+          .updateUserById(existingAuthUser.id, {
+            password: payload.password,
+            email_confirm: true,
+            user_metadata: { full_name: name },
+          })
+
+        if (authUpdateError) throw new Error("AUTH_USER_UPDATE_FAILED")
+
+        const { data: completedExistingUser, error: completeExistingError } = await adminClient
+          .rpc("complete_member_invitation_membership", {
+            p_invitation_id: claimedInvitationId,
+            p_user_id: existingAuthUser.id,
+            p_full_name: name,
+          })
+          .single()
+
+        if (completeExistingError || !completedExistingUser) {
+          throw new Error("MEMBER_MEMBERSHIP_FAILED")
+        }
+
+        const completedMember = completedExistingUser as CompletedMemberRow
+        userData = {
+          id: completedMember.user_id,
+          email: completedMember.email,
+          full_name: completedMember.full_name,
+          role: completedMember.role,
+          store_id: completedMember.store_id,
+        }
+        claimedInvitationId = null
+        auditAction = "USER_ADDED_TO_STORE"
+      }
+
+      if (!userData) {
       const { data: authData, error: authError } = await adminClient.auth.admin
         .createUser({
           email: invitation.email,
           password: payload.password,
           email_confirm: true,
+          user_metadata: {
+            full_name: name,
+            bookr_invitation: "true",
+          },
         })
 
       if (authError || !authData.user) {
@@ -308,22 +351,17 @@ serve(async (req) => {
 
       createdAuthUserId = authData.user.id
 
-      const { data: createdUser, error: userUpdateError } = await adminClient
-        .from("users")
-        .update({
-          email: invitation.email,
-          full_name: name,
-          store_id: invitation.store_id,
-          role: invitation.role,
-          invited_by: invitation.created_by,
-          invited_at: new Date().toISOString(),
-        })
-        .eq("id", createdAuthUserId)
-        .select("id, email, full_name, role")
-        .single()
+      const { data: completed, error: completeError } = await adminClient.rpc(
+        "complete_member_invitation_membership",
+        {
+          p_invitation_id: claimedInvitationId,
+          p_user_id: createdAuthUserId,
+          p_full_name: name,
+        },
+      ).single()
 
-      if (userUpdateError || !createdUser) {
-        console.error("User profile update failed:", userUpdateError)
+      if (completeError || !completed) {
+        console.error("Invitation completion failed:", completeError)
         const { error: deleteError } = await adminClient.auth.admin.deleteUser(
           createdAuthUserId,
         )
@@ -341,38 +379,19 @@ serve(async (req) => {
         }, 500)
       }
 
-      userData = createdUser
-
-      const { data: completed, error: completeError } = await adminClient.rpc(
-        "complete_member_invitation",
-        {
-          p_invitation_id: claimedInvitationId,
-          p_user_id: createdAuthUserId,
-        },
-      )
-
-      if (completeError || !completed) {
-        console.error("Invitation completion failed:", completeError)
-        const { error: deleteError } = await adminClient.auth.admin.deleteUser(
-          createdAuthUserId,
-        )
-        if (deleteError) {
-          console.error("Auth user compensation failed:", deleteError)
-        }
-        await adminClient.rpc("release_member_invitation_claim", {
-          p_invitation_id: claimedInvitationId,
-        })
-        createdAuthUserId = null
-        claimedInvitationId = null
-        return jsonResponse({
-          error: "Failed to complete invitation",
-          code: "INVITATION_COMPLETE_FAILED",
-        }, 500)
+      const completedMember = completed as CompletedMemberRow
+      userData = {
+        id: completedMember.user_id,
+        email: completedMember.email,
+        full_name: completedMember.full_name,
+        role: completedMember.role,
+        store_id: completedMember.store_id,
       }
 
       // 關鍵狀態已完成，後續審計失敗不回滾使用者帳號。
       createdAuthUserId = null
       claimedInvitationId = null
+      }
     }
 
     if (!userData) {
