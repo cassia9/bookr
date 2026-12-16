@@ -39,6 +39,44 @@ export interface Database {
         Insert: Omit<Database['public']['Tables']['stores']['Row'], 'id' | 'created_at'>
         Update: Partial<Database['public']['Tables']['stores']['Insert']>
       }
+      platform_admins: {
+        Row: {
+          user_id: string
+          email: string
+          full_name: string
+          active: boolean
+          created_by: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: Omit<Database['public']['Tables']['platform_admins']['Row'], 'created_at' | 'updated_at'>
+        Update: Partial<Database['public']['Tables']['platform_admins']['Insert']>
+      }
+      store_provisioning: {
+        Row: {
+          id: string
+          store_id: string
+          status: 'invited' | 'setup' | 'ready' | 'suspended'
+          first_admin_email: string
+          created_by: string
+          created_at: string
+          updated_at: string
+        }
+        Insert: Omit<Database['public']['Tables']['store_provisioning']['Row'], 'id' | 'created_at' | 'updated_at'>
+        Update: Partial<Database['public']['Tables']['store_provisioning']['Insert']>
+      }
+      platform_audit_logs: {
+        Row: {
+          id: string
+          actor_user_id: string | null
+          action: string
+          store_id: string | null
+          metadata: Json
+          created_at: string
+        }
+        Insert: Omit<Database['public']['Tables']['platform_audit_logs']['Row'], 'id' | 'created_at'>
+        Update: Partial<Database['public']['Tables']['platform_audit_logs']['Insert']>
+      }
       users: {
         Row: {
           id: string
@@ -564,6 +602,44 @@ export interface Database {
       }
     }
     Functions: {
+      is_platform_admin: {
+        Args: Record<string, never>
+        Returns: boolean
+      }
+      platform_list_stores: {
+        Args: Record<string, never>
+        Returns: Array<{
+          id: string
+          name: string
+          store_code: string
+          booking_enabled: boolean
+          created_at: string
+          provisioning_status: string
+          first_admin_email: string | null
+          admin_count: number
+          pending_invitation_count: number
+        }>
+      }
+      platform_create_store: {
+        Args: {
+          p_name: string
+          p_admin_email: string
+          p_admin_name: string
+          p_address?: string | null
+          p_phone?: string | null
+        }
+        Returns: {
+          store_id: string
+          store_name: string
+          store_code: string
+          invitation_token: string
+          invitation_expires_at: string
+        }
+      }
+      platform_get_store_overview: {
+        Args: { p_store_id: string }
+        Returns: Json
+      }
       preview_practitioner_schedule_conflicts: {
         Args: { p_practitioner_id: string; p_schedule: Json }
         Returns: Json
