@@ -46,14 +46,9 @@ export default function BookingForm({
     const initForm = async () => {
       try {
         // 獲取 store_id
-        const { data: { user } } = await supabase.auth.getUser()
-        if (!user) return
-
         const { data: userData } = await supabase
-          .from('users')
-          .select('store_id')
-          .eq('id', user.id)
-          .single()
+          .rpc('get_current_user_profile')
+          .maybeSingle()
 
         if (userData) setStoreId(userData.store_id)
 

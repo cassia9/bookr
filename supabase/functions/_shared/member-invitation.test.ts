@@ -39,24 +39,38 @@ Deno.test("同店有效成員不會被邀請流程覆蓋", () => {
   )
 })
 
-Deno.test("不同店家的既有帳號不會被移轉", () => {
+Deno.test("不同店家的既有帳號會新增店家成員關係", () => {
   assertEquals(
     decideExistingInvitationMember(
       [deletedMember],
       "60000000-0000-4000-8000-000000000002",
     ),
-    { kind: "store_conflict" },
+    { kind: "add_membership", member: deletedMember },
   )
 })
 
-Deno.test("同信箱多筆成員資料時停止處理", () => {
+Deno.test("同一帳號已有多店家資料時仍可加入新店家", () => {
+  assertEquals(
+    decideExistingInvitationMember(
+      [deletedMember, {
+        ...deletedMember,
+        store_id: "60000000-0000-4000-8000-000000000002",
+      }],
+      "60000000-0000-4000-8000-000000000003",
+    ),
+    { kind: "add_membership", member: deletedMember },
+  )
+})
+
+Deno.test("同信箱但不同 Auth 帳號時停止處理", () => {
   assertEquals(
     decideExistingInvitationMember(
       [deletedMember, {
         ...deletedMember,
         id: "50000000-0000-4000-8000-000000000002",
+        store_id: "60000000-0000-4000-8000-000000000002",
       }],
-      deletedMember.store_id,
+      "60000000-0000-4000-8000-000000000003",
     ),
     { kind: "ambiguous" },
   )

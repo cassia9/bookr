@@ -58,10 +58,8 @@ serve(async (req) => {
 
     // 獲取當前用戶信息
     const { data: currentUser, error: userError } = await supabase
-      .from("users")
-      .select("id, store_id, role")
-      .eq("id", authUser.user.id)
-      .single()
+      .rpc("get_user_profile_for_user", { p_user_id: authUser.user.id })
+      .maybeSingle()
 
     if (userError || !currentUser) {
       return new Response(

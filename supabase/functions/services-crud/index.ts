@@ -106,10 +106,8 @@ serve(async (req: Request) => {
 
     // 驗證用戶身份和權限（使用現行 users 表的角色模型）
     const { data: memberData, error: memberError } = await supabase
-      .from("users")
-      .select("store_id, role")
-      .eq("id", userData.user.id)
-      .single()
+      .rpc("get_user_profile_for_user", { p_user_id: userData.user.id })
+      .maybeSingle()
 
     if (memberError || !memberData) {
       return jsonResponse({ error: "User profile not found" }, 403)

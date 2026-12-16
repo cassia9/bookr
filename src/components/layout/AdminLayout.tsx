@@ -8,6 +8,7 @@ import { useAuth } from '../../lib/auth'
 import { cn } from '../../lib/cn'
 import SidebarNavItem from '../ui/SidebarNavItem'
 import BookrLogo from '../ui/BookrLogo'
+import Select from '../ui/Select'
 import {
   NotificationBell,
   NotificationCenterProvider,
@@ -32,10 +33,28 @@ const mobilePrimaryItems = [
 ]
 
 export default function AdminLayout() {
-  const { profile, isAdmin, signOut } = useAuth()
+  const { profile, memberships, isAdmin, signOut, switchStore } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [storeSwitchError, setStoreSwitchError] = useState<string | null>(null)
+
+  const currentStoreName = profile?.store_name
+    || memberships.find((membership) => membership.store_id === profile?.store_id)?.store_name
+    || '目前店家'
+
+  async function handleStoreSwitch(storeId: string) {
+    if (!storeId || storeId === profile?.store_id) return
+    setStoreSwitchError(null)
+    const { error } = await switchStore(storeId)
+    if (error) {
+      setStoreSwitchError(error.message)
+      return
+    }
+
+    // 重新載入目前頁面，確保所有店家範圍資料與 RLS context 同步。
+    window.location.reload()
+  }
 
   async function handleSignOut() {
     await signOut()
@@ -88,6 +107,30 @@ export default function AdminLayout() {
           >
             <X size={18} />
           </button>
+        </div>
+
+        <div className="border-b border-slate-100 px-3 py-3">
+          <div className="mb-1 px-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-text-secondary">
+            目前店家
+          </div>
+          {memberships.length > 1 ? (
+            <Select
+              value={profile?.store_id ?? ''}
+              onChange={(value) => { void handleStoreSwitch(value) }}
+              options={memberships.map((membership) => ({
+                value: membership.store_id,
+                label: membership.store_name,
+              }))}
+              ariaLabel="切換店家"
+            />
+          ) : (
+            <div className="truncate rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-medium text-text-primary">
+              {currentStoreName}
+            </div>
+          )}
+          {storeSwitchError && (
+            <p className="mt-1 px-2 text-xs text-red-600">{storeSwitchError}</p>
+          )}
         </div>
 
         {/* Nav */}
