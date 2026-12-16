@@ -60,7 +60,7 @@ const { error: profileError } = await supabase.from("users").upsert({
   full_name: "本地測試管理員",
   role: "admin",
   store_id: "00000000-0000-0000-0000-000000000001",
-})
+}, { onConflict: "id,store_id" })
 
 if (profileError) throw profileError
 
