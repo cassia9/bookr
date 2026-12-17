@@ -85,11 +85,8 @@ serve(async (req) => {
 
     const adminClient = createClient(supabaseUrl, supabaseServiceKey)
     const { data: currentUser, error: userError } = await adminClient
-      .from("users")
-      .select("id, store_id, role")
-      .eq("id", authData.user.id)
-      .is("deleted_at", null)
-      .single()
+      .rpc("get_user_profile_for_user", { p_user_id: authData.user.id })
+      .maybeSingle()
 
     if (userError || !currentUser) {
       return jsonResponse({ error: "User profile not found", code: "USER_NOT_FOUND" }, 401)

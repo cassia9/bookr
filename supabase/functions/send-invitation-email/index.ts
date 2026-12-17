@@ -260,11 +260,8 @@ serve(async (req) => {
 
     adminClient = createClient(supabaseUrl, supabaseServiceKey)
     const { data: currentUser, error: userError } = await adminClient
-      .from("users")
-      .select("id, store_id, role, full_name")
-      .eq("id", authData.user.id)
-      .is("deleted_at", null)
-      .single()
+      .rpc("get_user_profile_for_user", { p_user_id: authData.user.id })
+      .maybeSingle()
 
     if (userError || !currentUser || currentUser.role !== "admin") {
       return jsonResponse({

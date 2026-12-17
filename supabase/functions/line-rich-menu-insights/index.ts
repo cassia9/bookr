@@ -75,10 +75,7 @@ const handler = createLineRichMenuInsightsHandler({
     if (authError || !authData.user) return null;
 
     const { data: profile, error: profileError } = await adminClient
-      .from("users")
-      .select("id, store_id, role")
-      .eq("id", authData.user.id)
-      .is("deleted_at", null)
+      .rpc("get_user_profile_for_user", { p_user_id: authData.user.id })
       .maybeSingle();
     if (
       profileError || !profile || !["admin", "member"].includes(profile.role)

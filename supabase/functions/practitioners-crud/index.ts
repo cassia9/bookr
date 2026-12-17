@@ -148,10 +148,8 @@ serve(async (req: Request) => {
 
       // 檢查當前用戶是否為管理員
       const { data: adminUserData, error: adminCheckError } = await supabase
-        .from("users")
-        .select("store_id, role")
-        .eq("id", userData.user.id)
-        .single()
+        .rpc("get_user_profile_for_user", { p_user_id: userData.user.id })
+        .maybeSingle()
 
       if (adminCheckError || !adminUserData || adminUserData.role !== 'admin') {
         return new Response(JSON.stringify({ error: "Forbidden: Admin only" }), {
@@ -216,10 +214,8 @@ serve(async (req: Request) => {
       const validatedData = validateUpdateRequest(await req.json())
 
       const { data: adminUserData, error: adminCheckError } = await supabase
-        .from("users")
-        .select("store_id, role")
-        .eq("id", userData.user.id)
-        .single()
+        .rpc("get_user_profile_for_user", { p_user_id: userData.user.id })
+        .maybeSingle()
 
       if (adminCheckError || !adminUserData || adminUserData.role !== "admin") {
         return new Response(JSON.stringify({ error: "Forbidden: Admin only" }), {
@@ -322,10 +318,8 @@ serve(async (req: Request) => {
 
       // 檢查管理員權限
       const { data: adminUserData, error: userError } = await supabase
-        .from("users")
-        .select("store_id, role")
-        .eq("id", userData.user.id)
-        .single()
+        .rpc("get_user_profile_for_user", { p_user_id: userData.user.id })
+        .maybeSingle()
 
       if (userError || !adminUserData || adminUserData.role !== 'admin') {
         return new Response(JSON.stringify({ error: "Forbidden: Admin only" }), {
@@ -398,10 +392,8 @@ serve(async (req: Request) => {
 
       // 檢查管理員權限
       const { data: adminUserData, error: userError } = await supabase
-        .from("users")
-        .select("store_id, role")
-        .eq("id", userData.user.id)
-        .single()
+        .rpc("get_user_profile_for_user", { p_user_id: userData.user.id })
+        .maybeSingle()
 
       if (userError || !adminUserData || adminUserData.role !== 'admin') {
         return new Response(JSON.stringify({ error: "Forbidden: Admin only" }), {

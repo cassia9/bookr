@@ -65,8 +65,8 @@ SELECT extensions.is(
     WHERE n.nspname = 'public'
       AND has_function_privilege('authenticated', p.oid, 'EXECUTE')
   ),
-  53::BIGINT,
-  'authenticated 只有五十三支必要 RPC／輔助函式'
+  56::BIGINT,
+  'authenticated 只有五十六支必要 RPC／輔助函式'
 );
 
 SELECT extensions.ok(
@@ -129,7 +129,10 @@ SELECT extensions.ok(
         'is_platform_admin',
         'platform_list_stores',
         'platform_create_store',
-        'platform_get_store_overview'
+        'platform_get_store_overview',
+        'list_my_store_memberships',
+        'get_current_user_profile',
+        'set_active_store'
       ])
   ),
   'authenticated RPC 全部位於白名單'
@@ -143,8 +146,8 @@ SELECT extensions.is(
     WHERE n.nspname = 'public'
       AND has_function_privilege('service_role', p.oid, 'EXECUTE')
   ),
-  23::BIGINT,
-  'service_role 只有邀請、LINE 預約、Messaging Worker 與圖文選單必要 RPC'
+  28::BIGINT,
+  'service_role 只有邀請、LINE 預約、Messaging Worker、圖文選單與店家成員必要 RPC'
 );
 
 SELECT extensions.ok(
@@ -178,6 +181,11 @@ SELECT extensions.ok(
         'complete_line_rich_menu_publication',
         'fail_line_rich_menu_publication',
         'upsert_line_rich_menu_daily_metric'
+        ,'list_my_store_memberships'
+        ,'get_current_user_profile'
+        ,'get_user_profile_for_user'
+        ,'set_active_store'
+        ,'complete_member_invitation_membership'
       ])
   ),
   'service_role RPC 全部位於後端工作白名單'
