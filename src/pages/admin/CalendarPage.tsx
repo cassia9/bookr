@@ -200,6 +200,7 @@ export default function CalendarPage({
   const [editPriceError, setEditPriceError] = useState('')
   const [editNotes, setEditNotes] = useState('')
   const notesTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const calendarScrollRef = useRef<HTMLDivElement | null>(null)
 
   // ── 日期範圍計算 ─────────────────────────────────────────────────────────────
 
@@ -862,6 +863,36 @@ export default function CalendarPage({
   const isToday = (d: Date) =>
     d.toDateString() === new Date().toDateString()
 
+  const shouldAutoScrollToNow = view !== 'month' && datesForView.some(isToday)
+
+  // 週／日視圖進入當天時，將目前時間定位到視窗中段，避免使用者手動捲動尋找時段。
+  useEffect(() => {
+    if (!shouldAutoScrollToNow || isLoading || bookingsError) return
+
+    const frameId = window.requestAnimationFrame(() => {
+      const container = calendarScrollRef.current
+      const now = new Date()
+      const hourRow = container?.querySelector<HTMLElement>(
+        `[data-calendar-time-row="${now.getHours()}"]`,
+      )
+      if (!container || !hourRow) return
+
+      const containerRect = container.getBoundingClientRect()
+      const rowRect = hourRow.getBoundingClientRect()
+      const rowTop = rowRect.top - containerRect.top + container.scrollTop
+      const minuteOffset = rowRect.height * (now.getMinutes() / 60)
+      const targetTop = rowTop + minuteOffset - container.clientHeight * 0.3
+      const maxScrollTop = container.scrollHeight - container.clientHeight
+
+      container.scrollTo({
+        top: Math.max(0, Math.min(targetTop, maxScrollTop)),
+        behavior: 'auto',
+      })
+    })
+
+    return () => window.cancelAnimationFrame(frameId)
+  }, [bookingsError, currentDate, endHour, isLoading, shouldAutoScrollToNow, startHour, view])
+
   // 全部（含 cancelled），用於月視圖 badge 統計與 popover
   const allBookingsOnDate = (d: Date) =>
     bookings.filter(b => new Date(b.start_time).toDateString() === d.toDateString())
@@ -950,7 +981,7 @@ export default function CalendarPage({
     <div className="flex flex-col h-full bg-slate-50">
 
       {/* ── 內容區 ── */}
-      <div className="flex-1 overflow-auto p-2 sm:p-4">
+      <div ref={calendarScrollRef} className="flex-1 overflow-auto p-2 sm:p-4">
         {(metaError || bookingsError) && (
           <Alert variant="error" title="行事曆載入失敗" className="mb-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -1135,7 +1166,7 @@ export default function CalendarPage({
                 </div>
                 {/* 時間格 */}
                 {Array.from({ length: 24 }, (_, hour) => hour).map(hour => (
-                  <div key={hour} className="grid border-b border-slate-50 min-h-16"
+                  <div key={hour} data-calendar-time-row={hour} className="grid border-b border-slate-50 min-h-16"
                     style={{ gridTemplateColumns: '64px repeat(7, 1fr)' }}>
                     <div className={cn(
                       'text-right pr-3 pt-2 text-xs border-r border-slate-100 shrink-0',
@@ -1233,7 +1264,7 @@ export default function CalendarPage({
                   const dateStr = format(currentDate, 'yyyy-MM-dd')
                   const isDropTarget = dropTarget?.date === dateStr && dropTarget?.hour === hour
                   return (
-                    <div key={hour}
+                    <div key={hour} data-calendar-time-row={hour}
                       className={cn(
                         'flex gap-3 px-4 py-2 border-b border-slate-50 min-h-14 transition-colors',
                         (hour < startHour || hour >= endHour) && 'bg-slate-50/70',
