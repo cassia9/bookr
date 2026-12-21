@@ -273,6 +273,53 @@ export interface Database {
         Insert: Omit<Database['public']['Tables']['voucher_product_items']['Row'], 'id' | 'created_at'>
         Update: Partial<Database['public']['Tables']['voucher_product_items']['Insert']>
       }
+      line_welcome_offers: {
+        Row: {
+          id: string
+          store_id: string
+          name: string
+          offer_type: 'coupon' | 'experience'
+          title: string
+          description: string | null
+          discount_type: 'percent' | 'fixed' | 'free_service'
+          discount_value: number
+          service_id: string | null
+          validity_days: number
+          starts_on: string | null
+          ends_on: string | null
+          active: boolean
+          send_on_follow: boolean
+          delivery_mode: 'follow' | 'tag'
+          created_by: string | null
+          created_at: string
+          updated_at: string
+          deleted_at: string | null
+        }
+        Insert: Omit<Database['public']['Tables']['line_welcome_offers']['Row'], 'id' | 'created_at' | 'updated_at'>
+        Update: Partial<Database['public']['Tables']['line_welcome_offers']['Insert']>
+      }
+      line_offer_grants: {
+        Row: {
+          id: string
+          store_id: string
+          offer_id: string
+          client_id: string | null
+          identity_id: string | null
+          provider_account_id: string
+          provider_user_id: string
+          claim_code: string
+          status: 'available' | 'redeemed' | 'expired' | 'revoked'
+          issued_at: string
+          expires_on: string
+          redeemed_at: string | null
+          redeemed_by: string | null
+          redemption_note: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: Omit<Database['public']['Tables']['line_offer_grants']['Row'], 'id' | 'created_at' | 'updated_at'>
+        Update: Partial<Database['public']['Tables']['line_offer_grants']['Insert']>
+      }
       client_vouchers: {
         Row: {
           id: string
@@ -874,6 +921,32 @@ export interface Database {
         Args: { p_product_id: string }
         Returns: Json
       }
+      save_line_welcome_offer: {
+        Args: {
+          p_offer_id: string | null
+          p_name: string
+          p_offer_type: 'coupon' | 'experience'
+          p_title: string
+          p_description: string | null
+          p_discount_type: 'percent' | 'fixed' | 'free_service'
+          p_discount_value: number
+          p_service_id: string | null
+          p_validity_days: number
+          p_starts_on: string | null
+          p_ends_on: string | null
+          p_active: boolean
+          p_send_on_follow: boolean
+        }
+        Returns: Json
+      }
+      archive_line_welcome_offer: {
+        Args: { p_offer_id: string }
+        Returns: Json
+      }
+      redeem_line_offer: {
+        Args: { p_grant_id: string; p_redemption_note?: string | null }
+        Returns: Json
+      }
       sell_voucher_product: {
         Args: {
           p_product_id: string
@@ -1025,6 +1098,8 @@ export type Booking = Database['public']['Tables']['bookings']['Row']
 export type StoreClosure = Database['public']['Tables']['store_closures']['Row']
 export type VoucherProduct = Database['public']['Tables']['voucher_products']['Row']
 export type VoucherProductItem = Database['public']['Tables']['voucher_product_items']['Row']
+export type LineWelcomeOffer = Database['public']['Tables']['line_welcome_offers']['Row']
+export type LineOfferGrant = Database['public']['Tables']['line_offer_grants']['Row']
 export type ClientVoucher = Database['public']['Tables']['client_vouchers']['Row']
 export type ClientVoucherItem = Database['public']['Tables']['client_voucher_items']['Row']
 export type VoucherRedemption = Database['public']['Tables']['voucher_redemptions']['Row']
