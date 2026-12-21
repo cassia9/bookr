@@ -8,6 +8,7 @@ export interface LineWebhookConfig {
   connectionId: string
   channelSecret: string
   loginChannelId: string
+  channelAccessToken: string
 }
 
 export interface LineWebhookEventInput {
@@ -17,9 +18,25 @@ export interface LineWebhookEventInput {
   providerUserId: string
 }
 
+export interface LineWebhookWelcomeGrant {
+  title: string
+  description?: string | null
+  claimCode: string
+  expiresOn: string
+}
+
+export interface LineWebhookRecordResult {
+  welcomeGrants?: LineWebhookWelcomeGrant[]
+}
+
 export interface LineWebhookDependencies {
   getConfig: (connectionId: string) => Promise<LineWebhookConfig | null>
-  recordEvent: (event: LineWebhookEventInput) => Promise<void>
+  recordEvent: (event: LineWebhookEventInput) => Promise<LineWebhookRecordResult | void>
+  sendWelcomeOffers?: (
+    config: LineWebhookConfig,
+    event: LineWebhookEventInput,
+    grants: LineWebhookWelcomeGrant[],
+  ) => Promise<void>
   verifySignature?: typeof verifyLineWebhookSignature
 }
 
@@ -127,12 +144,19 @@ export function createLineWebhookHandler(dependencies: LineWebhookDependencies) 
       }
 
       try {
-        await dependencies.recordEvent({
+        const eventInput = {
           connectionId,
           webhookEventId,
           eventType: event.type,
           providerUserId,
-        })
+        } satisfies LineWebhookEventInput
+        const result = await dependencies.recordEvent(eventInput)
+        const welcomeGrants = Array.isArray(result?.welcomeGrants)
+          ? result.welcomeGrants
+          : []
+        if (event.type === "follow" && welcomeGrants.length && dependencies.sendWelcomeOffers) {
+          await dependencies.sendWelcomeOffers(config, eventInput, welcomeGrants)
+        }
         processed += 1
       } catch {
         return jsonResponse({ ok: false, code: "WEBHOOK_PROCESSING_FAILED" }, 500)

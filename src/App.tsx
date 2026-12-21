@@ -12,6 +12,7 @@ import SettingsPage from './pages/admin/SettingsPage'
 import ClientsPage from './pages/admin/ClientsPage'
 import DashboardPage from './pages/admin/DashboardPage'
 import VouchersPage from './pages/admin/VouchersPage'
+import LineOffersPage from './pages/admin/LineOffersPage'
 import TodayPage from './pages/admin/TodayPage'
 // import SettingsPage from './pages/admin/SettingsPage'
 // InviteMemberPage 已整合為 SettingsPage 內的 Modal
@@ -76,6 +77,7 @@ export default function App() {
             <Route path="practitioners" element={<PractitionerManagement />} />
             <Route path="services" element={<ServicesPage />} />
             <Route path="vouchers" element={<VouchersPage />} />
+            <Route path="line-offers" element={<LineOffersPage />} />
             <Route path="components" element={<ComponentsPage />} />
             <Route path="clients" element={<ClientsPage />} />
             <Route path="dashboard" element={<DashboardPage />} />

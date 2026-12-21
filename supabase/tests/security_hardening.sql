@@ -65,8 +65,8 @@ SELECT extensions.is(
     WHERE n.nspname = 'public'
       AND has_function_privilege('authenticated', p.oid, 'EXECUTE')
   ),
-  56::BIGINT,
-  'authenticated 只有五十六支必要 RPC／輔助函式'
+    59::BIGINT,
+  'authenticated 只有五十九支必要 RPC／輔助函式'
 );
 
 SELECT extensions.ok(
@@ -133,6 +133,9 @@ SELECT extensions.ok(
         'list_my_store_memberships',
         'get_current_user_profile',
         'set_active_store'
+        ,'save_line_welcome_offer'
+        ,'archive_line_welcome_offer'
+        ,'redeem_line_offer'
       ])
   ),
   'authenticated RPC 全部位於白名單'
@@ -146,7 +149,7 @@ SELECT extensions.is(
     WHERE n.nspname = 'public'
       AND has_function_privilege('service_role', p.oid, 'EXECUTE')
   ),
-  28::BIGINT,
+    29::BIGINT,
   'service_role 只有邀請、LINE 預約、Messaging Worker、圖文選單與店家成員必要 RPC'
 );
 
@@ -186,6 +189,7 @@ SELECT extensions.ok(
         ,'get_user_profile_for_user'
         ,'set_active_store'
         ,'complete_member_invitation_membership'
+        ,'grant_line_welcome_offers'
       ])
   ),
   'service_role RPC 全部位於後端工作白名單'
@@ -244,11 +248,13 @@ SELECT extensions.is(
         'platform_admins',
         'store_provisioning',
         'platform_audit_logs'
+        ,'line_welcome_offers'
+        ,'line_offer_grants'
       ])
       AND c.relrowsecurity
   ),
-  29::BIGINT,
-  '二十九張核心資料表全部啟用 RLS'
+  31::BIGINT,
+  '三十一張核心資料表全部啟用 RLS'
 );
 
 SELECT extensions.is(

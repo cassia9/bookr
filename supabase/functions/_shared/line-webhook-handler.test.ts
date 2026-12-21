@@ -55,6 +55,7 @@ function dependencies(recorded: LineWebhookEventInput[] = []) {
         connectionId,
         channelSecret,
         loginChannelId: "2000000001",
+        channelAccessToken: "local-test-access-token-value",
       }
       : null,
     recordEvent: async (event: LineWebhookEventInput) => {
@@ -62,6 +63,36 @@ function dependencies(recorded: LineWebhookEventInput[] = []) {
     },
   }
 }
+
+Deno.test("Webhook follow 會在資料庫發券後推送歡迎訊息", async () => {
+  const pushed: string[] = []
+  const handler = createLineWebhookHandler({
+    ...dependencies(),
+    recordEvent: async () => ({
+      welcomeGrants: [{
+        title: "首次體驗券",
+        description: "加入好友限定",
+        claimCode: "BOOKR-ABC1234567",
+        expiresOn: "2027-01-17",
+      }],
+    }),
+    sendWelcomeOffers: async (_config, _event, grants) => {
+      pushed.push(grants[0]?.claimCode ?? "")
+    },
+  })
+  const rawBody = webhookBody([{
+    type: "follow",
+    webhookEventId: "event-follow-offer-1",
+    source: {
+      type: "user",
+      userId: "U11111111111111111111111111111111",
+    },
+  }])
+
+  const response = await handler(await request(rawBody))
+  assert(response.status === 200, "發券成功且推送成功應回 200")
+  assert(pushed[0] === "BOOKR-ABC1234567", "應把資料庫回傳的券碼交給推送器")
+})
 
 Deno.test("Webhook 以原始 body 驗證簽章後處理 follow", async () => {
   const recorded: LineWebhookEventInput[] = []

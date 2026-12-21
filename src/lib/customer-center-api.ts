@@ -49,6 +49,19 @@ export interface CustomerCenterVoucher {
   items: CustomerCenterVoucherItem[]
 }
 
+export interface CustomerCenterOffer {
+  id: string
+  title: string
+  description: string | null
+  offerType: 'coupon' | 'experience'
+  discountType: 'percent' | 'fixed' | 'free_service'
+  discountValue: number
+  serviceId: string | null
+  claimCode: string
+  expiresOn: string
+  status: 'available' | 'redeemed' | 'expired'
+}
+
 export interface CustomerCenterData {
   ok: true
   store: {
@@ -62,6 +75,7 @@ export interface CustomerCenterData {
   client: { id: string; name: string }
   bookings: CustomerCenterBooking[]
   vouchers: CustomerCenterVoucher[]
+  offers: CustomerCenterOffer[]
 }
 
 interface FunctionErrorData {
@@ -222,6 +236,20 @@ function loadLocalDemoCustomerCenter(): CustomerCenterLoadResult {
               usedQuantity: 1,
             },
           ],
+        },
+      ],
+      offers: [
+        {
+          id: 'local-demo-offer-1',
+          title: 'LINE 新好友 9 折體驗',
+          description: '首次預約基礎修復課程可使用，請於到店時出示券碼。',
+          offerType: 'coupon',
+          discountType: 'percent',
+          discountValue: 10,
+          serviceId: 'service-basic',
+          claimCode: 'BOOKR-DEMO2026',
+          expiresOn: localDate(24),
+          status: 'available',
         },
       ],
     },
