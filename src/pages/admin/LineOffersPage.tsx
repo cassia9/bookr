@@ -58,6 +58,7 @@ interface OfferForm {
   deliveryMode: 'follow' | 'tag'
 }
 const today = () => new Date().toLocaleDateString('en-CA')
+const MAX_VALIDITY_DAYS = 3650
 
 function blankForm(): OfferForm {
   return {
@@ -100,7 +101,7 @@ function errorMessage(error: unknown) {
   const raw = error instanceof Error ? error.message : '操作失敗'
   const messages: Record<string, string> = {
     DUPLICATE_NAME: '同一店家已有相同的方案名稱',
-    INVALID_INPUT: '請確認券種、折扣、效期與日期設定',
+    INVALID_INPUT: '請確認券種、折扣、效期（1–3650 天）與日期設定',
     INVALID_SERVICE: '指定的體驗課程不存在或不屬於目前店家',
     FORBIDDEN: '目前帳號沒有此操作權限',
     NOT_FOUND: '找不到這筆資料，請重新整理',
@@ -142,8 +143,12 @@ function OfferModal({
   async function save() {
     const value = Number(form.discountValue)
     const validityDays = Number(form.validityDays)
-    if (!form.name.trim() || !form.title.trim() || !Number.isInteger(value) || value < 0 || !Number.isInteger(validityDays) || validityDays < 1) {
+    if (!form.name.trim() || !form.title.trim() || !Number.isInteger(value) || value < 0) {
       setError('請填寫方案名稱、顯示標題、折扣值與有效天數')
+      return
+    }
+    if (!Number.isInteger(validityDays) || validityDays < 1 || validityDays > MAX_VALIDITY_DAYS) {
+      setError(`有效天數需介於 1 至 ${MAX_VALIDITY_DAYS} 天`)
       return
     }
     setSaving(true)
@@ -231,8 +236,8 @@ function OfferModal({
         )}
 
         <div className="grid gap-3 sm:grid-cols-3">
-          <FormField label="有效天數" required>
-            <Input type="number" min="1" max="3650" value={form.validityDays} onChange={event => update('validityDays', event.target.value)} suffix={<span className="text-xs">天</span>} />
+          <FormField label="有效天數" hint={`1–${MAX_VALIDITY_DAYS} 天`} required>
+            <Input type="number" min="1" max={String(MAX_VALIDITY_DAYS)} value={form.validityDays} onChange={event => update('validityDays', event.target.value)} suffix={<span className="text-xs">天</span>} />
           </FormField>
           <FormField label="開始發放日">
             <Input type="date" value={form.startsOn} onChange={event => update('startsOn', event.target.value)} />
