@@ -45,6 +45,7 @@ import Toggle from '../../components/ui/Toggle'
 import { toast } from '../../components/ui/Snackbar'
 import { cn } from '../../lib/cn'
 import { parseIntegerInput } from '../../lib/numeric-input'
+import TicketTypeSegment from '../../components/tickets/TicketTypeSegment'
 
 interface ServiceOption {
   id: string
@@ -502,10 +503,11 @@ export default function VouchersPage() {
       <header className="border-b border-slate-200 bg-white px-5 py-5 lg:px-8">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
+            <div className="mb-2"><TicketTypeSegment active="products" /></div>
             <div className="mb-1 flex items-center gap-2 text-xs font-medium tracking-wide text-lime-700">
               <Sparkles size={14} /> 多堂優惠與客戶權益
             </div>
-            <h1 className="text-3xl font-semibold tracking-tight text-slate-900">商品券</h1>
+            <h1 className="text-3xl font-semibold tracking-tight text-slate-900">票券管理 · 商品券</h1>
             <p className="mt-1 text-sm text-slate-500">建立課程組合、登記購買並追蹤每一堂的去向</p>
           </div>
           <div className="flex gap-2">
