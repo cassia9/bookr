@@ -39,6 +39,13 @@ export interface LineFlexMessage {
   contents: Record<string, unknown>;
 }
 
+export interface LineWelcomeOfferGrant {
+  title: string;
+  description?: string | null;
+  claimCode: string;
+  expiresOn: string;
+}
+
 export interface LineTemplateValues {
   customer_name: string;
   service_name: string;
@@ -325,6 +332,159 @@ export function buildLineBookingFlexMessage(
   }
 
   return { type: "flex", altText, contents };
+}
+
+function buildLineWelcomeOfferBubble(grant: LineWelcomeOfferGrant) {
+  return {
+    type: "bubble",
+    size: "mega",
+    header: {
+      type: "box",
+      layout: "vertical",
+      backgroundColor: "#F3EEFF",
+      paddingAll: "20px",
+      contents: [
+        {
+          type: "text",
+          text: "BOOKR · 新好友禮",
+          size: "xs",
+          color: "#6D28D9",
+          weight: "bold",
+        },
+        {
+          type: "text",
+          text: "歡迎加入！",
+          size: "xl",
+          color: "#1F2937",
+          weight: "bold",
+          margin: "md",
+        },
+      ],
+    },
+    body: {
+      type: "box",
+      layout: "vertical",
+      paddingAll: "20px",
+      contents: [
+        {
+          type: "text",
+          text: "這是為你準備的專屬優惠，預約時出示券碼即可使用。",
+          size: "sm",
+          color: "#455264",
+          wrap: true,
+        },
+        {
+          type: "box",
+          layout: "vertical",
+          margin: "xl",
+          paddingAll: "14px",
+          cornerRadius: "12px",
+          backgroundColor: "#FAF8F2",
+          contents: [
+            {
+              type: "text",
+              text: grant.title.slice(0, 120),
+              size: "md",
+              color: "#263514",
+              weight: "bold",
+              wrap: true,
+            },
+            ...(grant.description
+              ? [{
+                type: "text",
+                text: grant.description.slice(0, 500),
+                size: "sm",
+                color: "#58752E",
+                wrap: true,
+                margin: "sm",
+              }]
+              : []),
+            {
+              type: "separator",
+              color: "#E5E9EF",
+              margin: "lg",
+            },
+            {
+              type: "box",
+              layout: "horizontal",
+              margin: "lg",
+              contents: [
+                {
+                  type: "text",
+                  text: "券碼",
+                  size: "sm",
+                  color: "#7A8494",
+                  flex: 1,
+                },
+                {
+                  type: "text",
+                  text: grant.claimCode,
+                  size: "sm",
+                  color: "#18212F",
+                  weight: "bold",
+                  align: "end",
+                  flex: 3,
+                },
+              ],
+            },
+            {
+              type: "text",
+              text: `有效期限｜${grant.expiresOn}`,
+              size: "xs",
+              color: "#7A8494",
+              margin: "sm",
+            },
+          ],
+        },
+      ],
+    },
+    footer: {
+      type: "box",
+      layout: "vertical",
+      backgroundColor: "#F7F4EC",
+      paddingAll: "16px",
+      contents: [{
+        type: "text",
+        text: "到店時請向店家出示此券碼，由店家協助核銷。",
+        size: "xs",
+        color: "#796A50",
+        wrap: true,
+        align: "center",
+      }],
+    },
+  };
+}
+
+export function buildLineWelcomeOffersFlexMessage(
+  grants: LineWelcomeOfferGrant[],
+): LineFlexMessage {
+  const visibleGrants = grants.slice(0, 5);
+  if (!visibleGrants.length) {
+    throw new LineMessagingError(
+      "INVALID_LINE_CONFIGURATION",
+      "LINE welcome offer grants are empty",
+    );
+  }
+
+  const firstGrant = visibleGrants[0];
+  const altText = visibleGrants.length === 1
+    ? `歡迎加入！${firstGrant.title}，券碼 ${firstGrant.claimCode}，有效至 ${firstGrant.expiresOn}`
+    : `歡迎加入！你有 ${visibleGrants.length} 張新好友禮，請開啟訊息查看券碼。`;
+  const contents = visibleGrants.length === 1
+    ? buildLineWelcomeOfferBubble(firstGrant)
+    : {
+      type: "carousel",
+      contents: visibleGrants.map(buildLineWelcomeOfferBubble),
+    };
+
+  if (new TextEncoder().encode(JSON.stringify(contents)).length > 30_000) {
+    throw new LineMessagingError(
+      "INVALID_LINE_CONFIGURATION",
+      "LINE welcome offer Flex Message is too large",
+    );
+  }
+
+  return { type: "flex", altText: altText.slice(0, 1_500), contents };
 }
 
 interface LineBotInfoResponse {

@@ -21,7 +21,7 @@ const navItems = [
   { to: '/admin/practitioners', icon: UserCheck, label: '老師管理' },
   { to: '/admin/clients', icon: Users, label: '客戶管理' },
   { to: '/admin/services', icon: Scissors, label: '課程管理' },
-  { to: '/admin/vouchers', icon: Gift, label: '商品券' },
+  { to: '/admin/vouchers', icon: Gift, label: '票券管理' },
   { to: '/admin/dashboard', icon: BarChart2, label: '數據總覽' },
   { to: '/admin/settings', icon: Settings, label: '設定' },
 ]

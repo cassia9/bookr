@@ -12,7 +12,9 @@ import {
   MapPin,
   ShieldCheck,
   TicketCheck,
+  TicketPercent,
   UserRound,
+  type LucideIcon,
 } from 'lucide-react'
 import Button from '../../components/ui/Button'
 import Select from '../../components/ui/Select'
@@ -22,6 +24,7 @@ import {
   loadCustomerCenter,
   type CustomerCenterBooking,
   type CustomerCenterLoadResult,
+  type CustomerCenterOffer,
   type CustomerCenterVoucher,
 } from '../../lib/customer-center-api'
 import {
@@ -60,6 +63,51 @@ const unavailableMessageKey = {
 
 function bookingPath(storeId: string, locale: PublicLocale) {
   return `/book/${storeId}?lang=${locale}`
+}
+
+type CustomerCenterTabKey = 'bookings' | 'vouchers' | 'offers'
+
+function CustomerCenterTab({
+  active,
+  count,
+  icon: Icon,
+  label,
+  onClick,
+}: {
+  active: boolean
+  count?: number
+  icon: LucideIcon
+  label: string
+  onClick: () => void
+}) {
+  return (
+    <Button
+      variant="ghost"
+      size="sm"
+      role="tab"
+      aria-selected={active}
+      onClick={onClick}
+      className={cn(
+        'min-w-0 flex-1 flex-col gap-1 rounded-xl px-1.5 py-2 text-[11px] font-semibold leading-none sm:gap-1.5 sm:text-xs',
+        active
+          ? 'bg-black text-white shadow-[0_6px_16px_rgba(15,23,42,0.16)] hover:bg-black'
+          : 'text-slate-500 hover:bg-slate-50 hover:text-slate-800',
+      )}
+    >
+      <Icon aria-hidden="true" className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
+      <span className="flex min-w-0 max-w-full items-center justify-center gap-1 whitespace-nowrap">
+        <span className="min-w-0 truncate">{label}</span>
+        {count && count > 0 ? (
+          <span className={cn(
+            'inline-flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full px-1 text-[10px] font-bold leading-none',
+            active ? 'bg-[#A5D463] text-[#25420F]' : 'bg-[#E4F3CF] text-[#5C8F28]',
+          )}>
+            {count}
+          </span>
+        ) : null}
+      </span>
+    </Button>
+  )
 }
 
 function datePattern(locale: PublicLocale, includeYear = false) {
@@ -175,6 +223,45 @@ function VoucherCard({ voucher, i18n }: { voucher: CustomerCenterVoucher; i18n: 
   )
 }
 
+function OfferCard({ offer, i18n }: { offer: CustomerCenterOffer; i18n: PublicI18n }) {
+  const { t, dateLocale, locale } = i18n
+  const expired = offer.status === 'expired' || offer.expiresOn < new Date().toLocaleDateString('en-CA')
+  const unavailable = offer.status === 'redeemed' || expired
+  const valueLabel = offer.offerType === 'experience'
+    ? t('center.offer.experience')
+    : offer.discountType === 'percent'
+      ? t('center.offer.percent', { value: offer.discountValue })
+      : t('center.offer.fixed', { value: offer.discountValue.toLocaleString(locale === 'en' ? 'en-US' : 'zh-TW') })
+
+  return (
+    <article className={cn(
+      'relative overflow-hidden rounded-[28px] border p-5 shadow-sm',
+      unavailable ? 'border-slate-200 bg-slate-50' : 'border-[#D9E9BD] bg-[#F7FAF1]',
+    )}>
+      <div className="absolute -left-3 top-[86px] h-6 w-6 rounded-full bg-slate-50" />
+      <div className="absolute -right-3 top-[86px] h-6 w-6 rounded-full bg-slate-50" />
+      <div className="flex items-start justify-between gap-4">
+        <div className="min-w-0">
+          <p className="text-[10px] font-semibold tracking-[0.18em] text-slate-400">LINE WELCOME</p>
+          <h3 className="mt-1.5 text-lg font-semibold text-slate-900">{offer.title}</h3>
+          <p className={cn('mt-1 font-mono text-sm font-semibold', unavailable ? 'text-slate-400' : 'text-[#64852E]')}>
+            {unavailable
+              ? offer.status === 'redeemed' ? t('center.offer.redeemed') : t('center.offer.expired')
+              : valueLabel}
+          </p>
+        </div>
+        <TicketPercent size={22} className={unavailable ? 'text-slate-300' : 'text-[#75A438]'} />
+      </div>
+      {offer.description && <p className="mt-4 text-sm leading-6 text-slate-600">{offer.description}</p>}
+      <div className="my-4 border-t border-dashed border-slate-300" />
+      <div className="flex items-center justify-between gap-3 text-xs text-slate-400">
+        <span className="font-mono">{t('center.offer.code', { code: offer.claimCode })}</span>
+        <span>{t('center.offer.expires', { date: format(parseISO(offer.expiresOn), locale === 'en' ? 'MMM d, yyyy' : 'yyyy/MM/dd', { locale: dateLocale }) })}</span>
+      </div>
+    </article>
+  )
+}
+
 function MessageState({
   result,
   storeId,
@@ -245,7 +332,7 @@ export default function CustomerCenterPage() {
   const i18n = usePublicI18n()
   const { locale, setLocale, t } = i18n
   const [result, setResult] = useState<CustomerCenterLoadResult | null>(null)
-  const [activeTab, setActiveTab] = useState<'bookings' | 'vouchers'>('bookings')
+  const [activeTab, setActiveTab] = useState<'bookings' | 'vouchers' | 'offers'>('bookings')
 
   useEffect(() => {
     let active = true
@@ -281,6 +368,7 @@ export default function CustomerCenterPage() {
   if (result.kind !== 'ready') return <MessageState result={result} storeId={storeId} i18n={i18n} />
 
   const vouchers = result.data.vouchers
+  const offers = result.data.offers
   // 客戶中心的稱呼必須來自已驗證的 LINE 個人資料。
   // result.data.client.name 是店家後台可編輯的內部客戶名稱，不應直接顯示給客戶。
   const customerDisplayName = result.session.displayName.trim()
@@ -289,6 +377,7 @@ export default function CustomerCenterPage() {
     && (!voucher.expiresOn || voucher.expiresOn >= new Date().toLocaleDateString('en-CA'))
     && voucher.items.some(item => item.availableQuantity > 0)
   )).length
+  const activeOfferCount = offers.filter(offer => offer.status === 'available' && offer.expiresOn >= new Date().toLocaleDateString('en-CA')).length
 
   return (
     <div className="min-h-screen bg-[#F7F8F5] pb-10 text-slate-900">
@@ -327,22 +416,25 @@ export default function CustomerCenterPage() {
       </header>
 
       <main className="mx-auto -mt-4 max-w-lg px-4">
-        <div className="grid grid-cols-2 rounded-[24px] border border-slate-200 bg-white p-1.5 shadow-sm">
-          <Button
-            variant="ghost"
-            className={cn('rounded-[18px] py-3', activeTab === 'bookings' && 'bg-black text-white hover:bg-black')}
-            onClick={() => setActiveTab('bookings')}
-          >
-            <CalendarDays size={16} /> {t('center.bookings')}
-          </Button>
-          <Button
-            variant="ghost"
-            className={cn('rounded-[18px] py-3', activeTab === 'vouchers' && 'bg-black text-white hover:bg-black')}
-            onClick={() => setActiveTab('vouchers')}
-          >
-            <Gift size={16} /> {t('center.vouchers')}
-            {activeVoucherCount > 0 && <span className="rounded-full bg-[#8FC34A] px-1.5 text-[10px] text-white">{activeVoucherCount}</span>}
-          </Button>
+        <div
+          role="tablist"
+          aria-label={t('center.navigation')}
+          className="grid grid-cols-3 gap-1 rounded-[20px] border border-slate-200 bg-white/95 p-1.5 shadow-[0_8px_24px_rgba(15,23,42,0.08)] backdrop-blur"
+        >
+          {([
+            { key: 'bookings', icon: CalendarDays, label: t('center.bookings') },
+            { key: 'vouchers', icon: TicketPercent, label: t('center.vouchers'), count: activeVoucherCount },
+            { key: 'offers', icon: Gift, label: t('center.offers'), count: activeOfferCount },
+          ] as Array<{ key: CustomerCenterTabKey; icon: LucideIcon; label: string; count?: number }>).map(tab => (
+            <CustomerCenterTab
+              key={tab.key}
+              active={activeTab === tab.key}
+              count={tab.count}
+              icon={tab.icon}
+              label={tab.label}
+              onClick={() => setActiveTab(tab.key)}
+            />
+          ))}
         </div>
 
         {activeTab === 'bookings' ? (
@@ -366,16 +458,28 @@ export default function CustomerCenterPage() {
               </section>
             )}
           </div>
-        ) : (
+        ) : activeTab === 'vouchers' ? (
           <section className="mt-6">
             <div className="mb-3 flex items-center justify-between px-1">
-              <h2 className="flex items-center gap-2 text-sm font-semibold"><Gift size={16} className="text-[#75A438]" /> {t('center.balance')}</h2>
+              <h2 className="flex items-center gap-2 text-sm font-semibold"><TicketPercent size={16} className="text-[#75A438]" /> {t('center.balance')}</h2>
               <span className="font-mono text-xs text-slate-400">{t('common.vouchers', { count: vouchers.length })}</span>
             </div>
             <div className="space-y-3">
               {vouchers.length
                 ? vouchers.map(voucher => <VoucherCard key={voucher.id} voucher={voucher} i18n={i18n} />)
                 : <div className="rounded-[28px] border border-dashed border-slate-300 bg-white/60 px-5 py-10 text-center text-sm text-slate-400">{t('center.voucherEmpty')}</div>}
+            </div>
+          </section>
+        ) : (
+          <section className="mt-6">
+            <div className="mb-3 flex items-center justify-between px-1">
+              <h2 className="flex items-center gap-2 text-sm font-semibold"><Gift size={16} className="text-[#75A438]" /> {t('center.offers')}</h2>
+              <span className="font-mono text-xs text-slate-400">{t('common.items', { count: offers.length })}</span>
+            </div>
+            <div className="space-y-3">
+              {offers.length
+                ? offers.map(offer => <OfferCard key={offer.id} offer={offer} i18n={i18n} />)
+                : <div className="rounded-[28px] border border-dashed border-slate-300 bg-white/60 px-5 py-10 text-center text-sm text-slate-400">{t('center.offerEmpty')}</div>}
             </div>
           </section>
         )}

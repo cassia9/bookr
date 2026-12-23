@@ -8,6 +8,8 @@ export interface LineWebhookConfig {
   connectionId: string
   channelSecret: string
   loginChannelId: string
+  channelAccessToken: string
+  defaultRichMenuId?: string | null
 }
 
 export interface LineWebhookEventInput {
@@ -17,9 +19,29 @@ export interface LineWebhookEventInput {
   providerUserId: string
 }
 
+export interface LineWebhookWelcomeGrant {
+  title: string
+  description?: string | null
+  claimCode: string
+  expiresOn: string
+}
+
+export interface LineWebhookRecordResult {
+  welcomeGrants?: LineWebhookWelcomeGrant[]
+}
+
 export interface LineWebhookDependencies {
   getConfig: (connectionId: string) => Promise<LineWebhookConfig | null>
-  recordEvent: (event: LineWebhookEventInput) => Promise<void>
+  recordEvent: (event: LineWebhookEventInput) => Promise<LineWebhookRecordResult | void>
+  sendWelcomeOffers?: (
+    config: LineWebhookConfig,
+    event: LineWebhookEventInput,
+    grants: LineWebhookWelcomeGrant[],
+  ) => Promise<void>
+  attachRichMenu?: (
+    config: LineWebhookConfig,
+    event: LineWebhookEventInput,
+  ) => Promise<void>
   verifySignature?: typeof verifyLineWebhookSignature
 }
 
@@ -127,12 +149,34 @@ export function createLineWebhookHandler(dependencies: LineWebhookDependencies) 
       }
 
       try {
-        await dependencies.recordEvent({
+        const eventInput = {
           connectionId,
           webhookEventId,
           eventType: event.type,
           providerUserId,
-        })
+        } satisfies LineWebhookEventInput
+        if (
+          event.type === "follow"
+          && config.defaultRichMenuId
+          && dependencies.attachRichMenu
+        ) {
+          // 圖文選單恢復是加強行為；即使 LINE 暫時失敗，也不能阻斷原本的 follow 流程。
+          try {
+            await dependencies.attachRichMenu(config, eventInput)
+          } catch (error) {
+            console.error(
+              "LINE rich menu re-link failed",
+              error instanceof Error ? error.message : "UNKNOWN_LINE_RICH_MENU_ERROR",
+            )
+          }
+        }
+        const result = await dependencies.recordEvent(eventInput)
+        const welcomeGrants = Array.isArray(result?.welcomeGrants)
+          ? result.welcomeGrants
+          : []
+        if (event.type === "follow" && welcomeGrants.length && dependencies.sendWelcomeOffers) {
+          await dependencies.sendWelcomeOffers(config, eventInput, welcomeGrants)
+        }
         processed += 1
       } catch {
         return jsonResponse({ ok: false, code: "WEBHOOK_PROCESSING_FAILED" }, 500)

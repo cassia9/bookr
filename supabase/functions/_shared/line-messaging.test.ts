@@ -1,4 +1,5 @@
 import {
+  buildLineWelcomeOffersFlexMessage,
   calculateLineRetryDelay,
   fetchLineBotInfo,
   formatLineBookingTime,
@@ -38,6 +39,21 @@ function jsonFetch(
       headers: { "Content-Type": "application/json", ...headers },
     })) as typeof fetch;
 }
+
+Deno.test("buildLineWelcomeOffersFlexMessage 會建立體驗券卡片", () => {
+  const message = buildLineWelcomeOffersFlexMessage([{
+    title: "首次體驗券",
+    description: "加入好友限定",
+    claimCode: "BOOKR-ABC1234567",
+    expiresOn: "2027-01-17",
+  }]);
+
+  assert(message.type === "flex", "新好友禮應使用 Flex Message");
+  assert(message.altText.includes("首次體驗券"), "替代文字應包含券名稱");
+  const serialized = JSON.stringify(message.contents);
+  assert(serialized.includes("BOOKR-ABC1234567"), "卡片應包含券碼");
+  assert(serialized.includes("2027-01-17"), "卡片應包含有效期限");
+});
 
 Deno.test("fetchLineBotInfo 驗證並正規化 Bot metadata", async () => {
   const info = await fetchLineBotInfo(

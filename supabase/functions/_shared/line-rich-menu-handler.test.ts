@@ -1,6 +1,7 @@
 import {
   createLineRichMenuApi,
   createLineRichMenuHandler,
+  linkLineRichMenuToUser,
   LineRichMenuPublishError,
 } from "./line-rich-menu-handler.ts"
 import type {
@@ -259,6 +260,27 @@ Deno.test("已存在的圖文選單 alias 會改用更新 API", async () => {
     || requests[0]?.body !== JSON.stringify({ richMenuId: "rich-menu-2" })
   ) {
     throw new Error("existing alias should be updated instead of created again")
+  }
+})
+
+Deno.test("重新加入好友時可重新綁定圖文選單", async () => {
+  const requests: Array<{ method: string; url: string }> = []
+  await linkLineRichMenuToUser(
+    "token",
+    "U11111111111111111111111111111111",
+    "rich-menu-1",
+    async (input, init) => {
+      requests.push({ method: init?.method ?? "GET", url: String(input) })
+      return Response.json({})
+    },
+  )
+
+  if (
+    requests.length !== 1
+    || requests[0]?.method !== "POST"
+    || requests[0]?.url !== "https://api.line.me/v2/bot/user/U11111111111111111111111111111111/richmenu/rich-menu-1"
+  ) {
+    throw new Error("follow 應呼叫 LINE per-user rich menu 綁定 API")
   }
 })
 
