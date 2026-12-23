@@ -109,7 +109,7 @@ const zhMessages = {
   'center.summary': '預約行程與剩餘堂數，都整理在這裡。',
   'center.lineAvatar': 'LINE 頭像',
   'center.bookings': '我的預約',
-  'center.vouchers': '我的商品券',
+  'center.vouchers': '商品券',
   'center.offers': '好友禮',
   'center.offerEmpty': '目前沒有可使用的好友禮',
   'center.offer.available': '可使用',
