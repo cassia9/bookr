@@ -112,6 +112,16 @@ const handler = createLineWebhookHandler({
     const config = Array.isArray(data) ? data[0] : null
     if (!config) return null
 
+    const { data: store, error: storeError } = await adminClient
+      .from("stores")
+      .select("name")
+      .eq("id", config.store_id)
+      .maybeSingle()
+
+    if (storeError) {
+      console.error("LINE Webhook store lookup failed", storeError.code || "UNKNOWN_DATABASE_ERROR")
+    }
+
     return {
       storeId: config.store_id,
       connectionId: config.connection_id,
@@ -119,6 +129,7 @@ const handler = createLineWebhookHandler({
       loginChannelId: config.login_channel_id,
       channelAccessToken: config.channel_access_token,
       defaultRichMenuId: await getPublishedRichMenuId(config.store_id),
+      storeName: typeof store?.name === "string" ? store.name : null,
     }
   },
   attachRichMenu: async (config, event) => {
@@ -170,7 +181,7 @@ const handler = createLineWebhookHandler({
     await sendLinePushMessage({
       channelAccessToken: config.channelAccessToken,
       to: event.providerUserId,
-      message: buildLineWelcomeOffersFlexMessage(grants),
+      message: buildLineWelcomeOffersFlexMessage(grants, config.storeName),
       retryKey: await retryKeyForWebhookEvent(event.webhookEventId),
     })
   },

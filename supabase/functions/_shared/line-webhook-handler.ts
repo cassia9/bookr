@@ -10,6 +10,7 @@ export interface LineWebhookConfig {
   loginChannelId: string
   channelAccessToken: string
   defaultRichMenuId?: string | null
+  storeName?: string | null
 }
 
 export interface LineWebhookEventInput {

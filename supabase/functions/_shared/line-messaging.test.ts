@@ -46,13 +46,25 @@ Deno.test("buildLineWelcomeOffersFlexMessage 會建立體驗券卡片", () => {
     description: "加入好友限定",
     claimCode: "BOOKR-ABC1234567",
     expiresOn: "2027-01-17",
-  }]);
+  }], "時運翡翠");
 
   assert(message.type === "flex", "新好友禮應使用 Flex Message");
   assert(message.altText.includes("首次體驗券"), "替代文字應包含券名稱");
   const serialized = JSON.stringify(message.contents);
   assert(serialized.includes("BOOKR-ABC1234567"), "卡片應包含券碼");
   assert(serialized.includes("2027-01-17"), "卡片應包含有效期限");
+  assert(serialized.includes("時運翡翠 · 新好友禮"), "卡片標題應顯示店家名稱");
+});
+
+Deno.test("buildLineWelcomeOffersFlexMessage 沒有店家名稱時保留相容預設值", () => {
+  const message = buildLineWelcomeOffersFlexMessage([{
+    title: "首次體驗券",
+    description: null,
+    claimCode: "BOOKR-DEFAULT123",
+    expiresOn: "2027-01-17",
+  }]);
+
+  assert(JSON.stringify(message.contents).includes("BOOKR · 新好友禮"), "缺少店家名稱時應使用預設標題");
 });
 
 Deno.test("fetchLineBotInfo 驗證並正規化 Bot metadata", async () => {

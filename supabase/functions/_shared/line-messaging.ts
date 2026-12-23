@@ -334,7 +334,7 @@ export function buildLineBookingFlexMessage(
   return { type: "flex", altText, contents };
 }
 
-function buildLineWelcomeOfferBubble(grant: LineWelcomeOfferGrant) {
+function buildLineWelcomeOfferBubble(grant: LineWelcomeOfferGrant, storeName: string) {
   return {
     type: "bubble",
     size: "mega",
@@ -346,7 +346,7 @@ function buildLineWelcomeOfferBubble(grant: LineWelcomeOfferGrant) {
       contents: [
         {
           type: "text",
-          text: "BOOKR · 新好友禮",
+          text: `${storeName.slice(0, 80)} · 新好友禮`,
           size: "xs",
           color: "#6D28D9",
           weight: "bold",
@@ -457,6 +457,7 @@ function buildLineWelcomeOfferBubble(grant: LineWelcomeOfferGrant) {
 
 export function buildLineWelcomeOffersFlexMessage(
   grants: LineWelcomeOfferGrant[],
+  storeName?: string | null,
 ): LineFlexMessage {
   const visibleGrants = grants.slice(0, 5);
   if (!visibleGrants.length) {
@@ -467,14 +468,15 @@ export function buildLineWelcomeOffersFlexMessage(
   }
 
   const firstGrant = visibleGrants[0];
+  const displayStoreName = storeName?.trim() || "BOOKR";
   const altText = visibleGrants.length === 1
     ? `歡迎加入！${firstGrant.title}，券碼 ${firstGrant.claimCode}，有效至 ${firstGrant.expiresOn}`
     : `歡迎加入！你有 ${visibleGrants.length} 張新好友禮，請開啟訊息查看券碼。`;
   const contents = visibleGrants.length === 1
-    ? buildLineWelcomeOfferBubble(firstGrant)
+    ? buildLineWelcomeOfferBubble(firstGrant, displayStoreName)
     : {
       type: "carousel",
-      contents: visibleGrants.map(buildLineWelcomeOfferBubble),
+      contents: visibleGrants.map(grant => buildLineWelcomeOfferBubble(grant, displayStoreName)),
     };
 
   if (new TextEncoder().encode(JSON.stringify(contents)).length > 30_000) {
