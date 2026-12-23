@@ -88,22 +88,24 @@ function CustomerCenterTab({
       aria-selected={active}
       onClick={onClick}
       className={cn(
-        'min-w-0 flex-1 gap-1.5 rounded-xl px-2 py-2.5 text-[11px] font-semibold leading-none whitespace-nowrap sm:gap-2 sm:text-xs',
+        'min-w-0 flex-1 flex-col gap-1 rounded-xl px-1.5 py-2 text-[11px] font-semibold leading-none sm:gap-1.5 sm:text-xs',
         active
           ? 'bg-black text-white shadow-[0_6px_16px_rgba(15,23,42,0.16)] hover:bg-black'
           : 'text-slate-500 hover:bg-slate-50 hover:text-slate-800',
       )}
     >
-      <Icon aria-hidden="true" className="h-4 w-4 shrink-0" strokeWidth={2} />
-      <span className="min-w-0 truncate">{label}</span>
-      {count && count > 0 ? (
-        <span className={cn(
-          'inline-flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full px-1 text-[10px] font-bold leading-none',
-          active ? 'bg-[#A5D463] text-[#25420F]' : 'bg-[#E4F3CF] text-[#5C8F28]',
-        )}>
-          {count}
-        </span>
-      ) : null}
+      <Icon aria-hidden="true" className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
+      <span className="flex min-w-0 max-w-full items-center justify-center gap-1 whitespace-nowrap">
+        <span className="min-w-0 truncate">{label}</span>
+        {count && count > 0 ? (
+          <span className={cn(
+            'inline-flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full px-1 text-[10px] font-bold leading-none',
+            active ? 'bg-[#A5D463] text-[#25420F]' : 'bg-[#E4F3CF] text-[#5C8F28]',
+          )}>
+            {count}
+          </span>
+        ) : null}
+      </span>
     </Button>
   )
 }
@@ -421,8 +423,8 @@ export default function CustomerCenterPage() {
         >
           {([
             { key: 'bookings', icon: CalendarDays, label: t('center.bookings') },
-            { key: 'vouchers', icon: Gift, label: t('center.vouchers'), count: activeVoucherCount },
-            { key: 'offers', icon: TicketPercent, label: t('center.offers'), count: activeOfferCount },
+            { key: 'vouchers', icon: TicketPercent, label: t('center.vouchers'), count: activeVoucherCount },
+            { key: 'offers', icon: Gift, label: t('center.offers'), count: activeOfferCount },
           ] as Array<{ key: CustomerCenterTabKey; icon: LucideIcon; label: string; count?: number }>).map(tab => (
             <CustomerCenterTab
               key={tab.key}
@@ -459,7 +461,7 @@ export default function CustomerCenterPage() {
         ) : activeTab === 'vouchers' ? (
           <section className="mt-6">
             <div className="mb-3 flex items-center justify-between px-1">
-              <h2 className="flex items-center gap-2 text-sm font-semibold"><Gift size={16} className="text-[#75A438]" /> {t('center.balance')}</h2>
+              <h2 className="flex items-center gap-2 text-sm font-semibold"><TicketPercent size={16} className="text-[#75A438]" /> {t('center.balance')}</h2>
               <span className="font-mono text-xs text-slate-400">{t('common.vouchers', { count: vouchers.length })}</span>
             </div>
             <div className="space-y-3">
@@ -471,7 +473,7 @@ export default function CustomerCenterPage() {
         ) : (
           <section className="mt-6">
             <div className="mb-3 flex items-center justify-between px-1">
-              <h2 className="flex items-center gap-2 text-sm font-semibold"><TicketPercent size={16} className="text-[#75A438]" /> {t('center.offers')}</h2>
+              <h2 className="flex items-center gap-2 text-sm font-semibold"><Gift size={16} className="text-[#75A438]" /> {t('center.offers')}</h2>
               <span className="font-mono text-xs text-slate-400">{t('common.items', { count: offers.length })}</span>
             </div>
             <div className="space-y-3">
