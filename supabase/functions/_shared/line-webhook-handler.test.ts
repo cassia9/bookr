@@ -94,6 +94,73 @@ Deno.test("Webhook follow 會在資料庫發券後推送歡迎訊息", async () 
   assert(pushed[0] === "BOOKR-ABC1234567", "應把資料庫回傳的券碼交給推送器")
 })
 
+Deno.test("Webhook follow 會先恢復已發布的圖文選單", async () => {
+  const calls: string[] = []
+  const handler = createLineWebhookHandler({
+    ...dependencies(),
+    getConfig: async () => ({
+      storeId: "00000000-0000-0000-0000-000000000001",
+      connectionId,
+      channelSecret,
+      loginChannelId: "2000000001",
+      channelAccessToken: "local-test-access-token-value",
+      defaultRichMenuId: "rich-menu-1",
+    }),
+    attachRichMenu: async (_config, event) => {
+      calls.push(`menu:${event.providerUserId}`)
+    },
+    recordEvent: async event => {
+      calls.push(`record:${event.eventType}`)
+    },
+  })
+  const rawBody = webhookBody([{
+    type: "follow",
+    webhookEventId: "event-follow-rich-menu-1",
+    source: {
+      type: "user",
+      userId: "U11111111111111111111111111111111",
+    },
+  }])
+
+  const response = await handler(await request(rawBody))
+  assert(response.status === 200, "圖文選單恢復成功應回 200")
+  assert(calls[0]?.startsWith("menu:"), "應先綁定圖文選單")
+  assert(calls[1] === "record:follow", "綁定後才寫入 follow 事件")
+})
+
+Deno.test("圖文選單恢復失敗不會阻斷既有 follow 流程", async () => {
+  let recorded = false
+  const handler = createLineWebhookHandler({
+    ...dependencies(),
+    getConfig: async () => ({
+      storeId: "00000000-0000-0000-0000-000000000001",
+      connectionId,
+      channelSecret,
+      loginChannelId: "2000000001",
+      channelAccessToken: "local-test-access-token-value",
+      defaultRichMenuId: "rich-menu-1",
+    }),
+    attachRichMenu: async () => {
+      throw new Error("LINE API unavailable")
+    },
+    recordEvent: async () => {
+      recorded = true
+    },
+  })
+  const rawBody = webhookBody([{
+    type: "follow",
+    webhookEventId: "event-follow-rich-menu-failure-1",
+    source: {
+      type: "user",
+      userId: "U11111111111111111111111111111111",
+    },
+  }])
+
+  const response = await handler(await request(rawBody))
+  assert(response.status === 200, "圖文選單 API 暫時失敗仍應完成 follow")
+  assert(recorded, "圖文選單失敗後仍應寫入 follow 事件")
+})
+
 Deno.test("Webhook 以原始 body 驗證簽章後處理 follow", async () => {
   const recorded: LineWebhookEventInput[] = []
   const handler = createLineWebhookHandler(dependencies(recorded))
