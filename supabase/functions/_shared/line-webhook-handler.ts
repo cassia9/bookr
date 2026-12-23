@@ -9,6 +9,7 @@ export interface LineWebhookConfig {
   channelSecret: string
   loginChannelId: string
   channelAccessToken: string
+  defaultRichMenuId?: string | null
 }
 
 export interface LineWebhookEventInput {
@@ -36,6 +37,10 @@ export interface LineWebhookDependencies {
     config: LineWebhookConfig,
     event: LineWebhookEventInput,
     grants: LineWebhookWelcomeGrant[],
+  ) => Promise<void>
+  attachRichMenu?: (
+    config: LineWebhookConfig,
+    event: LineWebhookEventInput,
   ) => Promise<void>
   verifySignature?: typeof verifyLineWebhookSignature
 }
@@ -150,6 +155,21 @@ export function createLineWebhookHandler(dependencies: LineWebhookDependencies) 
           eventType: event.type,
           providerUserId,
         } satisfies LineWebhookEventInput
+        if (
+          event.type === "follow"
+          && config.defaultRichMenuId
+          && dependencies.attachRichMenu
+        ) {
+          // 圖文選單恢復是加強行為；即使 LINE 暫時失敗，也不能阻斷原本的 follow 流程。
+          try {
+            await dependencies.attachRichMenu(config, eventInput)
+          } catch (error) {
+            console.error(
+              "LINE rich menu re-link failed",
+              error instanceof Error ? error.message : "UNKNOWN_LINE_RICH_MENU_ERROR",
+            )
+          }
+        }
         const result = await dependencies.recordEvent(eventInput)
         const welcomeGrants = Array.isArray(result?.welcomeGrants)
           ? result.welcomeGrants

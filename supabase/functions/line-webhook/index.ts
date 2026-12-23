@@ -5,7 +5,13 @@ import {
   type LineWebhookEventInput,
   type LineWebhookRecordResult,
 } from "../_shared/line-webhook-handler.ts"
-import { sendLinePushMessage } from "../_shared/line-messaging.ts"
+import {
+  linkLineRichMenuToUser,
+} from "../_shared/line-rich-menu-handler.ts"
+import {
+  buildLineWelcomeOffersFlexMessage,
+  sendLinePushMessage,
+} from "../_shared/line-messaging.ts"
 
 function parseSecretKey() {
   const namedKeys = Deno.env.get("SUPABASE_SECRET_KEYS")
@@ -47,6 +53,51 @@ async function retryKeyForWebhookEvent(eventId: string) {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
 }
 
+async function getPublishedRichMenuId(storeId: string) {
+  const { data: set, error: setError } = await adminClient
+    .from("line_rich_menu_sets")
+    .select("active_publication_id")
+    .eq("store_id", storeId)
+    .eq("status", "published")
+    .maybeSingle()
+
+  if (setError) {
+    console.error("LINE rich menu lookup failed", setError.code || "UNKNOWN_DATABASE_ERROR")
+    return null
+  }
+
+  const publicationId = typeof set?.active_publication_id === "string"
+    ? set.active_publication_id
+    : ""
+  if (!publicationId) return null
+
+  const { data: publication, error: publicationError } = await adminClient
+    .from("line_rich_menu_publications")
+    .select("line_resource_map")
+    .eq("id", publicationId)
+    .eq("store_id", storeId)
+    .eq("status", "published")
+    .maybeSingle()
+
+  if (publicationError) {
+    console.error(
+      "LINE rich menu publication lookup failed",
+      publicationError.code || "UNKNOWN_DATABASE_ERROR",
+    )
+    return null
+  }
+
+  const resourceMap = publication?.line_resource_map
+  if (!resourceMap || typeof resourceMap !== "object" || Array.isArray(resourceMap)) return null
+
+  const resources = resourceMap as Record<string, unknown>
+  const firstResource = resources["page-main"] ?? Object.values(resources)[0]
+  if (!firstResource || typeof firstResource !== "object" || Array.isArray(firstResource)) return null
+
+  const richMenuId = (firstResource as Record<string, unknown>).richMenuId
+  return typeof richMenuId === "string" && richMenuId ? richMenuId : null
+}
+
 const handler = createLineWebhookHandler({
   getConfig: async connectionId => {
     const { data, error } = await adminClient.rpc("get_line_webhook_config", {
@@ -67,7 +118,16 @@ const handler = createLineWebhookHandler({
       channelSecret: config.channel_secret,
       loginChannelId: config.login_channel_id,
       channelAccessToken: config.channel_access_token,
+      defaultRichMenuId: await getPublishedRichMenuId(config.store_id),
     }
+  },
+  attachRichMenu: async (config, event) => {
+    if (!config.defaultRichMenuId) return
+    await linkLineRichMenuToUser(
+      config.channelAccessToken,
+      event.providerUserId,
+      config.defaultRichMenuId,
+    )
   },
   recordEvent: async event => {
     const { data, error } = await adminClient.rpc("record_line_webhook_event", {
@@ -107,16 +167,10 @@ const handler = createLineWebhookHandler({
     return { welcomeGrants } satisfies LineWebhookRecordResult
   },
   sendWelcomeOffers: async (config, event: LineWebhookEventInput, grants) => {
-    const lines = ["歡迎加入！這是為你準備的新好友禮："]
-    for (const grant of grants.slice(0, 5)) {
-      lines.push(`${grant.title}\n券碼：${grant.claimCode}\n有效期限：${grant.expiresOn}`)
-      if (grant.description) lines.push(`說明：${grant.description}`)
-    }
-
     await sendLinePushMessage({
       channelAccessToken: config.channelAccessToken,
       to: event.providerUserId,
-      message: lines.join("\n\n"),
+      message: buildLineWelcomeOffersFlexMessage(grants),
       retryKey: await retryKeyForWebhookEvent(event.webhookEventId),
     })
   },

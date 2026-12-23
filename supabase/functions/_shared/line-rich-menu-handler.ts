@@ -486,6 +486,24 @@ async function lineRequest(
   return response
 }
 
+/**
+ * 將已發布的圖文選單重新綁定給重新加入官方帳號的好友。
+ * LINE 的 per-user rich menu 優先於預設圖文選單，因此 follow 時需要明確恢復。
+ */
+export async function linkLineRichMenuToUser(
+  accessToken: string,
+  userId: string,
+  richMenuId: string,
+  fetchImpl: typeof fetch = fetch,
+) {
+  await lineRequest(
+    `https://api.line.me/v2/bot/user/${encodeURIComponent(userId)}/richmenu/${encodeURIComponent(richMenuId)}`,
+    accessToken,
+    { method: "POST" },
+    fetchImpl,
+  )
+}
+
 export function createLineRichMenuApi(fetchImpl: typeof fetch = fetch): LineRichMenuApi {
   return {
     create: async (accessToken, payload) => {
