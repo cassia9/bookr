@@ -14,6 +14,7 @@ import {
   TicketCheck,
   TicketPercent,
   UserRound,
+  type LucideIcon,
 } from 'lucide-react'
 import Button from '../../components/ui/Button'
 import Select from '../../components/ui/Select'
@@ -62,6 +63,49 @@ const unavailableMessageKey = {
 
 function bookingPath(storeId: string, locale: PublicLocale) {
   return `/book/${storeId}?lang=${locale}`
+}
+
+type CustomerCenterTabKey = 'bookings' | 'vouchers' | 'offers'
+
+function CustomerCenterTab({
+  active,
+  count,
+  icon: Icon,
+  label,
+  onClick,
+}: {
+  active: boolean
+  count?: number
+  icon: LucideIcon
+  label: string
+  onClick: () => void
+}) {
+  return (
+    <Button
+      variant="ghost"
+      size="sm"
+      role="tab"
+      aria-selected={active}
+      onClick={onClick}
+      className={cn(
+        'min-w-0 flex-1 gap-1.5 rounded-xl px-2 py-2.5 text-[11px] font-semibold leading-none whitespace-nowrap sm:gap-2 sm:text-xs',
+        active
+          ? 'bg-black text-white shadow-[0_6px_16px_rgba(15,23,42,0.16)] hover:bg-black'
+          : 'text-slate-500 hover:bg-slate-50 hover:text-slate-800',
+      )}
+    >
+      <Icon aria-hidden="true" className="h-4 w-4 shrink-0" strokeWidth={2} />
+      <span className="min-w-0 truncate">{label}</span>
+      {count && count > 0 ? (
+        <span className={cn(
+          'inline-flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full px-1 text-[10px] font-bold leading-none',
+          active ? 'bg-[#A5D463] text-[#25420F]' : 'bg-[#E4F3CF] text-[#5C8F28]',
+        )}>
+          {count}
+        </span>
+      ) : null}
+    </Button>
+  )
 }
 
 function datePattern(locale: PublicLocale, includeYear = false) {
@@ -370,30 +414,25 @@ export default function CustomerCenterPage() {
       </header>
 
       <main className="mx-auto -mt-4 max-w-lg px-4">
-        <div className="grid grid-cols-3 rounded-[24px] border border-slate-200 bg-white p-1.5 shadow-sm">
-          <Button
-            variant="ghost"
-            className={cn('rounded-[18px] py-3', activeTab === 'bookings' && 'bg-black text-white hover:bg-black')}
-            onClick={() => setActiveTab('bookings')}
-          >
-            <CalendarDays size={16} /> {t('center.bookings')}
-          </Button>
-          <Button
-            variant="ghost"
-            className={cn('rounded-[18px] py-3', activeTab === 'vouchers' && 'bg-black text-white hover:bg-black')}
-            onClick={() => setActiveTab('vouchers')}
-          >
-            <Gift size={16} /> {t('center.vouchers')}
-            {activeVoucherCount > 0 && <span className="rounded-full bg-[#8FC34A] px-1.5 text-[10px] text-white">{activeVoucherCount}</span>}
-          </Button>
-          <Button
-            variant="ghost"
-            className={cn('rounded-[18px] py-3', activeTab === 'offers' && 'bg-black text-white hover:bg-black')}
-            onClick={() => setActiveTab('offers')}
-          >
-            <TicketPercent size={16} /> {t('center.offers')}
-            {activeOfferCount > 0 && <span className="rounded-full bg-[#8FC34A] px-1.5 text-[10px] text-white">{activeOfferCount}</span>}
-          </Button>
+        <div
+          role="tablist"
+          aria-label={t('center.navigation')}
+          className="grid grid-cols-3 gap-1 rounded-[20px] border border-slate-200 bg-white/95 p-1.5 shadow-[0_8px_24px_rgba(15,23,42,0.08)] backdrop-blur"
+        >
+          {([
+            { key: 'bookings', icon: CalendarDays, label: t('center.bookings') },
+            { key: 'vouchers', icon: Gift, label: t('center.vouchers'), count: activeVoucherCount },
+            { key: 'offers', icon: TicketPercent, label: t('center.offers'), count: activeOfferCount },
+          ] as Array<{ key: CustomerCenterTabKey; icon: LucideIcon; label: string; count?: number }>).map(tab => (
+            <CustomerCenterTab
+              key={tab.key}
+              active={activeTab === tab.key}
+              count={tab.count}
+              icon={tab.icon}
+              label={tab.label}
+              onClick={() => setActiveTab(tab.key)}
+            />
+          ))}
         </div>
 
         {activeTab === 'bookings' ? (
