@@ -19,7 +19,7 @@ export default function Toggle({ checked, onChange, disabled, ariaLabel }: Props
       className={cn(
         'relative w-9 h-5 rounded-full transition-colors focus:outline-none',
         'disabled:opacity-50 disabled:cursor-not-allowed',
-        checked ? 'bg-indigo-600' : 'bg-slate-300',
+        checked ? 'bg-[#78A83B]' : 'bg-slate-300',
       )}
     >
       <span className={cn(

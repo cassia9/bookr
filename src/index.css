@@ -7,8 +7,15 @@
 .text-violet-700, .text-violet-900 {
   color: var(--color-accent) !important;
 }
+.text-indigo-700, .text-violet-400 {
+  color: var(--color-accent-hover) !important;
+}
 .bg-indigo-50, .bg-indigo-100, .bg-violet-50, .bg-violet-100 {
   background-color: var(--color-accent-lightest) !important;
+}
+.bg-indigo-50\/20, .bg-indigo-50\/30, .bg-indigo-50\/40, .bg-indigo-50\/60,
+.bg-indigo-100\/60, .bg-violet-50\/40 {
+  background-color: color-mix(in srgb, var(--color-accent-lightest) 70%, transparent) !important;
 }
 .bg-indigo-500, .bg-indigo-600, .bg-violet-600 {
   background-color: var(--color-accent) !important;
@@ -16,10 +23,17 @@
 .border-indigo-100, .border-indigo-200, .border-indigo-300, .border-violet-200 {
   border-color: var(--color-accent-light) !important;
 }
+.border-violet-600, .border-indigo-400 {
+  border-color: var(--color-accent) !important;
+}
 .focus\:border-indigo-400:focus, .focus\:border-violet-400:focus {
   border-color: var(--color-accent) !important;
 }
 .focus\:ring-indigo-100:focus, .focus\:ring-violet-100:focus {
+  --tw-ring-color: var(--color-accent-light) !important;
+}
+.focus\:ring-indigo-400:focus, .focus\:ring-violet-400:focus,
+.focus-visible\:ring-indigo-400:focus-visible, .focus-visible\:ring-violet-400:focus-visible {
   --tw-ring-color: var(--color-accent-light) !important;
 }
 

@@ -37,7 +37,7 @@ const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(
         className={cn(
           'inline-flex items-center justify-center rounded-xl transition-all duration-150',
           'disabled:opacity-40 disabled:cursor-not-allowed',
-          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-1',
+          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#78A83B] focus-visible:ring-offset-1',
           size === 'sm' && 'w-7 h-7',
           size === 'md' && 'w-8 h-8',
           variant === 'default' && [
