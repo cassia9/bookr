@@ -1,18 +1,18 @@
 /* ===================================================================
    Design System v2.0 - CSS Design Tokens
-   Apple 簡約風格 × 淺色系主題
+   Bookr 黑綠系統 × 清晰預約工作流
    =================================================================== */
 
 :root {
   /* === 中性色 (Neutrals) === */
   --color-white: #FFFFFF;
-  --color-surface: #F9F9F9;
-  --color-surface-secondary: #F0F0F0;
-  --color-border: #E5E5E5;
+  --color-surface: #F7F8F5;
+  --color-surface-secondary: #EEF2EA;
+  --color-border: #DEE6D9;
   --color-divider: #D1D1D6;
   --color-disabled: #ADADB0;
-  --color-text-secondary: #8A8A8E;
-  --color-text-primary: #424245;
+  --color-text-secondary: #71806B;
+  --color-text-primary: #172016;
   --color-black: #000000;
 
   /* === 主色 (Primary - Black) === */
@@ -21,21 +21,21 @@
   --color-primary-active: #333333;
   --color-primary-disabled: #D1D1D6;
 
-  /* === 輔助色 (Accent - Beige) === */
-  --color-accent: #D4A574;
-  --color-accent-hover: #C89660;
-  --color-accent-light: #EDD5C0;
-  --color-accent-lightest: #F5EAE0;
+  /* === 輔助色 (Accent - Bookr Green) === */
+  --color-accent: #78A83B;
+  --color-accent-hover: #648F2F;
+  --color-accent-light: #DDECC8;
+  --color-accent-lightest: #F1F7E8;
 
   /* === 語義色 (Semantic) === */
-  --color-success: #34C759;
-  --color-success-light: #D1EFCC;
-  --color-warning: #FF9500;
-  --color-warning-light: #FFE5CC;
-  --color-danger: #FF3B30;
-  --color-danger-light: #FFD1CC;
-  --color-info: #0084FF;
-  --color-info-light: #CCE5FF;
+  --color-success: #5E9C2F;
+  --color-success-light: #E4F3D7;
+  --color-warning: #C98122;
+  --color-warning-light: #FFF0D9;
+  --color-danger: #C94A43;
+  --color-danger-light: #FBE3E1;
+  --color-info: #477D9C;
+  --color-info-light: #E1EEF4;
 
   /* === 間距令牌 === */
   --spacing-xs: 4px;
@@ -65,10 +65,10 @@
   --easing-ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
 
   /* === 陰影令牌 === */
-  --shadow-xs: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
-  --shadow-sm: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1);
-  --shadow-base: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
-  --shadow-md: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
-  --shadow-lg: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
-  --shadow-xl: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+  --shadow-xs: 0 1px 2px rgba(23, 32, 22, 0.05);
+  --shadow-sm: 0 4px 14px -10px rgba(23, 32, 22, 0.28);
+  --shadow-base: 0 10px 28px -18px rgba(23, 32, 22, 0.3);
+  --shadow-md: 0 14px 34px -22px rgba(23, 32, 22, 0.34);
+  --shadow-lg: 0 22px 44px -26px rgba(23, 32, 22, 0.38);
+  --shadow-xl: 0 28px 60px -32px rgba(23, 32, 22, 0.42);
 }

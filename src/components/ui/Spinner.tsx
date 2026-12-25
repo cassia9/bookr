@@ -16,7 +16,7 @@ interface Props {
 export default function Spinner({ size = 'md', className }: Props) {
   return (
     <div className={cn(
-      'rounded-full border-indigo-600 border-t-transparent animate-spin',
+      'rounded-full border-[#DDECC8] border-t-[#78A83B] animate-spin',
       SIZE_CLS[size],
       className,
     )} />
