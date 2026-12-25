@@ -23,6 +23,7 @@ interface UpdatePractitionerRequest {
   color_hex?: string
   bio?: string
   photo_url?: string
+  active?: boolean
   service_ids?: string[]
 }
 
@@ -78,6 +79,10 @@ function validateUpdateRequest(data: unknown): UpdatePractitionerRequest {
     throw new Error("Color must be a valid HEX value (#RRGGBB)")
   }
 
+  if (payload.active !== undefined && typeof payload.active !== "boolean") {
+    throw new Error("Active must be a boolean")
+  }
+
   if (
     payload.service_ids !== undefined
     && (
@@ -95,6 +100,7 @@ function validateUpdateRequest(data: unknown): UpdatePractitionerRequest {
     color_hex: typeof payload.color_hex === "string" ? payload.color_hex : undefined,
     bio: typeof payload.bio === "string" ? payload.bio.trim() : undefined,
     photo_url: typeof payload.photo_url === "string" ? payload.photo_url : undefined,
+    active: typeof payload.active === "boolean" ? payload.active : undefined,
     service_ids: Array.isArray(payload.service_ids) ? payload.service_ids as string[] : undefined,
   }
 }
@@ -237,11 +243,12 @@ serve(async (req: Request) => {
         })
       }
 
-      const practitionerUpdates: Record<string, string> = {}
+      const practitionerUpdates: Record<string, string | boolean> = {}
       if (validatedData.name !== undefined) practitionerUpdates.full_name = validatedData.name
       if (validatedData.color_hex !== undefined) practitionerUpdates.color = validatedData.color_hex
       if (validatedData.bio !== undefined) practitionerUpdates.bio = validatedData.bio
       if (validatedData.photo_url !== undefined) practitionerUpdates.photo_url = validatedData.photo_url
+      if (validatedData.active !== undefined) practitionerUpdates.active = validatedData.active
 
       if (Object.keys(practitionerUpdates).length > 0) {
         const { error: practitionerError } = await supabase
