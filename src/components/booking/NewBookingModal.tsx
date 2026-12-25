@@ -603,10 +603,10 @@ export default function NewBookingModal({
         )}
 
         {mode === 'create' && (
-          <div className="rounded-3xl border border-indigo-100 bg-indigo-50/50 p-4">
+          <div className="rounded-3xl border border-[#DDECC8] bg-[#F1F7E8]/70 p-4">
             <div className="flex items-start justify-between gap-4">
               <div className="flex items-start gap-2.5">
-                <Repeat2 size={18} className="mt-0.5 shrink-0 text-indigo-600" />
+                <Repeat2 size={18} className="mt-0.5 shrink-0 text-[#78A83B]" />
                 <div>
                   <p className="text-sm font-semibold text-slate-800">重複預約</p>
                   <p className="mt-0.5 text-xs leading-5 text-slate-500">
@@ -625,7 +625,7 @@ export default function NewBookingModal({
             </div>
 
             {repeatEnabled && (
-              <div className="mt-4 space-y-3 border-t border-indigo-100 pt-4">
+              <div className="mt-4 space-y-3 border-t border-[#DDECC8] pt-4">
                 <div>
                   <label className="mb-1.5 block text-xs font-medium text-slate-600">重複頻率</label>
                   <Select
@@ -704,7 +704,7 @@ export default function NewBookingModal({
                 {errors.recurrence ? (
                   <p className="text-xs font-medium text-red-500">{errors.recurrence}</p>
                 ) : effectiveRepeatCount >= 2 && repeatLastDate ? (
-                  <div className="flex items-start gap-2 rounded-2xl bg-white/80 px-3 py-2.5 text-xs text-indigo-700">
+                  <div className="flex items-start gap-2 rounded-2xl bg-white/80 px-3 py-2.5 text-xs text-[#648F2F]">
                     <CalendarClock size={14} className="mt-0.5 shrink-0" />
                     <p>
                       共 <span className="font-semibold">{effectiveRepeatCount} 堂</span>，
@@ -720,13 +720,13 @@ export default function NewBookingModal({
 
         {/* End time + buffer preview */}
         {endTimePreview && (
-          <div className="flex items-center gap-2 px-3 py-2 bg-indigo-50 rounded-2xl text-xs text-indigo-700">
+          <div className="flex items-center gap-2 px-3 py-2 bg-[#F1F7E8] rounded-2xl text-xs text-[#648F2F]">
             <Clock size={13} strokeWidth={1.5} />
             結束時間：<span className="font-semibold">{endTimePreview}</span>
-            <span className="text-indigo-400">（{selectedService?.duration_minutes} 分鐘）</span>
+            <span className="text-[#8EAC6E]">（{selectedService?.duration_minutes} 分鐘）</span>
             {bufferEndPreview && (
               <>
-                <span className="text-indigo-300 mx-1">·</span>
+                <span className="text-[#B9CCA1] mx-1">·</span>
                 <Timer size={12} strokeWidth={1.5} className="text-slate-400" />
                 <span className="text-slate-500">緩衝至 <span className="font-semibold text-slate-600">{bufferEndPreview}</span></span>
               </>
@@ -779,7 +779,7 @@ export default function NewBookingModal({
               <button
                 type="button"
                 onClick={() => setForm(f => ({ ...f, price: String(selectedService.price) }))}
-                className="text-xs text-indigo-500 hover:text-indigo-700 transition"
+                className="text-xs text-[#78A83B] hover:text-[#648F2F] transition"
               >
                 還原定價 NT${selectedService.price.toLocaleString()}
               </button>
