@@ -172,8 +172,8 @@ export default function PractitionerManagement() {
                 onChange={(v) => setFilterStatus(v as 'all' | 'active' | 'inactive')}
                 options={[
                   { value: 'all', label: '全部狀態' },
-                  { value: 'active', label: '活躍' },
-                  { value: 'inactive', label: '停用' },
+                  { value: 'active', label: '上架中' },
+                  { value: 'inactive', label: '已下架' },
                 ]}
               />
             </div>
@@ -185,7 +185,7 @@ export default function PractitionerManagement() {
               <p className="text-xs text-text-secondary">
                 {searchTerm && `搜尋: "${searchTerm}"`}
                 {searchTerm && filterStatus !== 'all' && ' • '}
-                {filterStatus !== 'all' && `篩選: ${filterStatus === 'active' ? '活躍' : '停用'}`}
+                {filterStatus !== 'all' && `篩選: ${filterStatus === 'active' ? '上架中' : '已下架'}`}
               </p>
             </div>
           )}
