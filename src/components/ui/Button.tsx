@@ -22,7 +22,7 @@ export default function Button({
         'disabled:opacity-60 disabled:cursor-not-allowed disabled:active:scale-100',
         size === 'sm' && 'px-3 py-1.5 text-xs',
         size === 'md' && 'px-4 py-2.5 text-sm',
-        variant === 'primary' && 'bg-black text-white hover:bg-slate-800 shadow-lg shadow-black/15 hover:shadow-xl hover:shadow-black/20',
+        variant === 'primary' && 'bg-black text-white hover:bg-[#1B2418] shadow-[0_10px_24px_-16px_rgba(0,0,0,0.55)] hover:shadow-[0_14px_30px_-18px_rgba(0,0,0,0.6)]',
         variant === 'secondary' && 'bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200 shadow-sm',
         variant === 'danger' && 'bg-red-500 text-white hover:bg-red-600 shadow-md shadow-red-500/20',
         variant === 'ghost' && 'text-slate-500 hover:bg-slate-100',

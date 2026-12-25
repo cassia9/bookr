@@ -17,7 +17,7 @@ export function Card({ children, className, hoverable, onClick }: CardProps) {
       onClick={onClick}
       className={cn(
         `bg-white rounded-3xl border border-slate-100 ${shadow.card}`,
-        hoverable && 'cursor-pointer hover:shadow-lg hover:-translate-y-0.5 transition-all',
+        hoverable && 'cursor-pointer hover:shadow-[0_18px_40px_-22px_rgba(23,32,22,0.42)] hover:-translate-y-0.5 transition-all',
         onClick && 'cursor-pointer',
         className,
       )}
