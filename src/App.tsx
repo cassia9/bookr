@@ -51,6 +51,7 @@ export default function App() {
           <Route path="/login" element={<LoginPage />} />
           <Route path="/accept-invitation" element={<AcceptInvitationPage />} />
           <Route path="/auth/accept-invitation" element={<AcceptInvitationPage />} />
+          {import.meta.env.DEV && <Route path="/dev/components" element={<ComponentsPage />} />}
           <Route path="/book/:storeId" element={<BookingEntryPage />} />
           <Route path="/book/:storeId/me" element={<CustomerCenterPage />} />
 
