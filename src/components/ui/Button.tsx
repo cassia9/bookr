@@ -1,5 +1,6 @@
 import type { ReactNode, ButtonHTMLAttributes } from 'react'
 import { cn } from '../../lib/cn'
+import Spinner from './Spinner'
 
 type Variant = 'primary' | 'secondary' | 'danger' | 'ghost'
 type Size = 'sm' | 'md'
@@ -30,7 +31,7 @@ export default function Button({
       )}
       {...props}
     >
-      {loading && <div className="w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin" />}
+      {loading && <Spinner size="sm" tone={variant === 'primary' || variant === 'danger' ? 'inverse' : 'current'} />}
       {children}
     </button>
   )
