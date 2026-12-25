@@ -679,23 +679,25 @@ function Step2Practitioner({ i18n, practitioners, selected, onSelect, onBack }: 
       <h2 className="text-lg font-semibold text-slate-900 mb-1">{t('booking.practitioner.title')}</h2>
       <p className="text-sm text-slate-500 mb-5">{t('booking.practitioner.subtitle')}</p>
       <div className="space-y-3">
-        <button
-          onClick={() => onSelect(null)}
-          className={cn(
-            'w-full text-left bg-white rounded-[28px] border shadow-sm p-4 hover:border-[#B9D78A] active:scale-[0.98] transition-all',
-            selected === null ? 'border-[#8FC34A] ring-2 ring-[#E8F7CB]' : 'border-slate-200',
-          )}
-        >
-          <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-full bg-slate-100 flex items-center justify-center shrink-0">
-              <User size={18} strokeWidth={1.5} className="text-slate-400" />
+        {practitioners.length !== 1 && (
+          <button
+            onClick={() => onSelect(null)}
+            className={cn(
+              'w-full text-left bg-white rounded-[28px] border shadow-sm p-4 hover:border-[#B9D78A] active:scale-[0.98] transition-all',
+              selected === null ? 'border-[#8FC34A] ring-2 ring-[#E8F7CB]' : 'border-slate-200',
+            )}
+          >
+            <div className="flex items-center gap-3">
+              <div className="w-11 h-11 rounded-full bg-slate-100 flex items-center justify-center shrink-0">
+                <User size={18} strokeWidth={1.5} className="text-slate-400" />
+              </div>
+              <div>
+                <p className="font-semibold text-slate-900">{t('booking.practitioner.any')}</p>
+                <p className="text-xs text-slate-400 mt-0.5">{t('booking.practitioner.anyHelp')}</p>
+              </div>
             </div>
-            <div>
-              <p className="font-semibold text-slate-900">{t('booking.practitioner.any')}</p>
-              <p className="text-xs text-slate-400 mt-0.5">{t('booking.practitioner.anyHelp')}</p>
-            </div>
-          </div>
-        </button>
+          </button>
+        )}
 
         {practitioners.map(p => (
           <button
