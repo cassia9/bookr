@@ -4,8 +4,8 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
+    "dev": "bun scripts/vite-local.ts dev",
+    "build": "bun scripts/vite-local.ts build",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test:functions": "deno test supabase/functions/_shared/*.test.ts",
@@ -14,7 +14,7 @@
     "local:admin": "bun --env-file=.env.local scripts/create-local-admin.ts",
     "release:check:staging": "node scripts/check-release-target.mjs staging",
     "release:check:production": "node scripts/check-release-target.mjs production",
-    "preview": "vite preview"
+    "preview": "bun scripts/vite-local.ts preview"
   },
   "dependencies": {
     "@line/liff": "^2.32.0",
@@ -32,11 +32,12 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@rollup/wasm-node": "4.52.5",
     "@tailwindcss/vite": "^4.3.0",
     "@types/node": "^24.12.3",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
-    "@vitejs/plugin-react": "^6.0.1",
+    "@vitejs/plugin-react": "4.3.4",
     "autoprefixer": "^10.5.0",
     "eslint": "^10.3.0",
     "eslint-plugin-react-hooks": "^7.1.1",
@@ -46,6 +47,6 @@
     "tailwindcss": "^4.3.0",
     "typescript": "~6.0.2",
     "typescript-eslint": "^8.59.2",
-    "vite": "^8.0.12"
+    "vite": "6.4.1"
   }
 }

@@ -2,6 +2,7 @@ import { Navigate } from 'react-router-dom'
 import { UserRoundX } from 'lucide-react'
 import { useAuth } from '../../lib/auth'
 import Button from '../ui/Button'
+import LoadingState from '../ui/LoadingState'
 
 interface Props {
   children: React.ReactNode
@@ -14,7 +15,7 @@ export default function ProtectedRoute({ children, adminOnly = false }: Props) {
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <div className="w-6 h-6 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin" />
+        <LoadingState label="載入帳號資料…" />
       </div>
     )
   }

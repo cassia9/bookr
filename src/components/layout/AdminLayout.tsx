@@ -193,13 +193,13 @@ export default function AdminLayout() {
             to={to}
             className={({ isActive }) => cn(
               'relative flex min-w-0 flex-col items-center justify-center gap-1 rounded-2xl text-[11px] font-semibold transition-colors',
-              isActive ? 'text-violet-600' : 'text-slate-400 active:text-slate-700',
+              isActive ? 'text-[#78A83B]' : 'text-slate-400 active:text-slate-700',
             )}
           >
             {({ isActive }) => (
               <>
                 <span className={cn(
-                  'absolute top-1.5 h-0.5 w-5 rounded-full bg-violet-600 transition-opacity',
+                  'absolute top-1.5 h-0.5 w-5 rounded-full bg-[#78A83B] transition-opacity',
                   isActive ? 'opacity-100' : 'opacity-0',
                 )} />
                 <Icon size={20} strokeWidth={isActive ? 2.25 : 1.75} />
@@ -215,11 +215,11 @@ export default function AdminLayout() {
           aria-label="更多功能"
           className={cn(
             'relative flex min-w-0 flex-col items-center justify-center gap-1 rounded-2xl text-[11px] font-semibold transition-colors',
-            sidebarOpen || isMoreActive ? 'text-violet-600' : 'text-slate-400 active:text-slate-700',
+            sidebarOpen || isMoreActive ? 'text-[#78A83B]' : 'text-slate-400 active:text-slate-700',
           )}
         >
           <span className={cn(
-            'absolute top-1.5 h-0.5 w-5 rounded-full bg-violet-600 transition-opacity',
+            'absolute top-1.5 h-0.5 w-5 rounded-full bg-[#78A83B] transition-opacity',
             sidebarOpen || isMoreActive ? 'opacity-100' : 'opacity-0',
           )} />
           <MoreHorizontal size={20} strokeWidth={sidebarOpen || isMoreActive ? 2.25 : 1.75} />

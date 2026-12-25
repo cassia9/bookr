@@ -7,6 +7,7 @@ import { useState } from 'react'
 import { Search, Plus, X } from 'lucide-react'
 import * as BookingAPI from '@/lib/bookings/api'
 import { Client } from '@/types/booking'
+import Spinner from '@/components/ui/Spinner'
 
 interface BookingStep1Props {
   selectedClient: Client | null
@@ -118,7 +119,7 @@ export default function BookingStep1({
               <div className="space-y-2 mb-3 max-h-48 overflow-y-auto">
                 {isSearching ? (
                   <div className="text-center py-4">
-                    <div className="inline-block animate-spin rounded-full h-4 w-4 border-2 border-slate-300 border-t-slate-900" />
+                    <Spinner size="sm" tone="current" />
                     <span className="text-xs text-slate-600 ml-2">搜尋中...</span>
                   </div>
                 ) : searchResults.length > 0 ? (

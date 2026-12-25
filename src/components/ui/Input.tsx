@@ -13,7 +13,7 @@ export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
 
 /**
  * Input — 文字輸入框
- * 樣式：rounded-2xl, focus:ring-indigo-400, h-10
+ * 樣式：rounded-2xl, focus:ring 綠色設計令牌, h-10
  */
 const Input = forwardRef<HTMLInputElement, InputProps>(
   ({ className, prefix, suffix, error = false, disabled, ...props }, ref) => {
@@ -33,7 +33,7 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
             'focus:outline-none focus:ring-2 focus:bg-white',
             error
               ? 'border-red-400 ring-2 ring-red-100 bg-white'
-              : 'border-slate-200 focus:border-indigo-400 focus:ring-indigo-100',
+              : 'border-slate-200 focus:border-[#78A83B] focus:ring-[#DDECC8]',
             prefix ? 'pl-9' : 'px-3',
             suffix ? 'pr-9' : 'pr-3',
             disabled && 'opacity-50 cursor-not-allowed',

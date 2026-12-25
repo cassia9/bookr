@@ -149,7 +149,7 @@ export default function DatePicker({
           'w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-2xl border text-sm text-left transition-all',
           'bg-slate-50 hover:bg-white disabled:opacity-50 disabled:cursor-not-allowed',
           open
-            ? 'border-indigo-400 ring-2 ring-indigo-100 bg-white'
+            ? 'border-[#78A83B] ring-2 ring-[#DDECC8] bg-white'
             : error
             ? 'border-red-400 ring-2 ring-red-100 bg-white'
             : 'border-slate-200 hover:border-slate-300',
@@ -162,7 +162,7 @@ export default function DatePicker({
           size={15}
           strokeWidth={1.5}
           style={{ marginRight: 4 }}
-          className={cn('flex-shrink-0 transition-colors', open ? 'text-indigo-500' : 'text-slate-400')}
+          className={cn('flex-shrink-0 transition-colors', open ? 'text-[#78A83B]' : 'text-slate-400')}
         />
       </button>
 
@@ -212,9 +212,9 @@ export default function DatePicker({
                   className={cn(
                     'h-8 w-full rounded-xl text-xs font-medium transition-all select-none',
                     isSelected
-                      ? 'bg-indigo-600 text-white shadow-sm shadow-indigo-200'
+                      ? 'bg-[#78A83B] text-white shadow-sm shadow-[#DDECC8]'
                       : isToday && !isSelected
-                      ? 'bg-indigo-50 text-indigo-600 font-semibold'
+                      ? 'bg-[#F1F7E8] text-[#648F2F] font-semibold'
                       : cell.current
                       ? 'text-slate-700 hover:bg-slate-100'
                       : 'text-slate-300 hover:bg-slate-50',
@@ -238,7 +238,7 @@ export default function DatePicker({
             <button
               type="button"
               onClick={goToday}
-              className="text-xs text-indigo-500 hover:text-indigo-700 font-medium transition-colors px-1 py-0.5 rounded"
+              className="text-xs text-[#78A83B] hover:text-[#648F2F] font-medium transition-colors px-1 py-0.5 rounded"
             >
               今天
             </button>

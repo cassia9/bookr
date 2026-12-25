@@ -22,7 +22,7 @@ export default function SearchInput({ value, onChange, placeholder = '搜尋…'
         placeholder={placeholder}
         className="w-full h-10 pl-9 pr-8 text-sm bg-slate-50 border border-slate-200 rounded-2xl
           text-slate-900 placeholder:text-slate-400
-          focus:outline-none focus:ring-2 focus:ring-indigo-100 focus:border-indigo-400 focus:bg-white transition-all"
+          focus:outline-none focus:ring-2 focus:ring-[#DDECC8] focus:border-[#78A83B] focus:bg-white transition-all"
       />
       {value && (
         <button
