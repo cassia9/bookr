@@ -3,6 +3,7 @@ import { supabase } from '@/lib/supabase'
 import { ChevronLeft, ChevronRight, Phone, Clock } from 'lucide-react'
 import { toast } from '@/components/ui/Snackbar'
 import { getPublicStoreClosures, type PublicStoreClosure } from '@/lib/store-closures-api'
+import LoadingState from '@/components/ui/LoadingState'
 
 // ── 型別 ─────────────────────────────────────────────────────────────────────
 
@@ -82,7 +83,7 @@ const STATUS_LABEL: Record<string, string> = {
 }
 
 function cardStyle(booking: Booking): React.CSSProperties {
-  const color = booking.practitioner?.color ?? '#6366f1'
+  const color = booking.practitioner?.color ?? '#78A83B'
   if (booking.status === 'completed') return { backgroundColor: '#94a3b8' }
   if (booking.status === 'no_show')   return { backgroundColor: color, opacity: 0.4 }
   if (booking.status === 'pending')   return { backgroundColor: color, opacity: 0.7 }
@@ -385,7 +386,7 @@ export default function GanttPage({
   if (isLoading) {
     return (
       <div className="flex-1 flex items-center justify-center bg-slate-50">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-black" />
+        <LoadingState label="載入甘特圖…" />
       </div>
     )
   }
@@ -465,7 +466,7 @@ export default function GanttPage({
                   return (
                     <div
                       key={p.id}
-                      className={`flex border-b border-slate-100 last:border-0 transition-colors ${isTargetRow && dragState ? 'bg-indigo-50/40' : ''}`}
+                      className={`flex border-b border-slate-100 last:border-0 transition-colors ${isTargetRow && dragState ? 'bg-[#F1F7E8]' : ''}`}
                       style={{ height: ROW_HEIGHT }}
                     >
                       {/* 老師名稱 */}
@@ -473,7 +474,7 @@ export default function GanttPage({
                         className="flex-shrink-0 flex items-center px-4 gap-2.5 border-r border-slate-200 bg-white"
                         style={{ width: LABEL_WIDTH }}
                       >
-                        <div className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ backgroundColor: p.color ?? '#6366f1' }} />
+                        <div className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ backgroundColor: p.color ?? '#78A83B' }} />
                         <div className="min-w-0">
                           <span className="block text-sm font-medium text-slate-700 truncate">{p.full_name}</span>
                           {availability.fullLabel && (
@@ -513,8 +514,8 @@ export default function GanttPage({
                         {isTargetRow && dragState && (
                           <div className="absolute top-0 bottom-0 z-20 pointer-events-none"
                             style={{ left: (dragState.targetStartHour - startHour) * CELL_WIDTH }}>
-                            <div className="w-px h-full bg-indigo-400 opacity-60" />
-                            <div className="absolute -top-0.5 -left-5 text-[10px] font-semibold text-indigo-600 bg-white border border-indigo-200 rounded px-1">
+                            <div className="w-px h-full bg-[#78A83B] opacity-60" />
+                            <div className="absolute -top-0.5 -left-5 text-[10px] font-semibold text-[#648F2F] bg-white border border-[#DDECC8] rounded px-1">
                               {String(Math.floor(dragState.targetStartHour)).padStart(2, '0')}:{String(Math.round((dragState.targetStartHour % 1) * 60)).padStart(2, '0')}
                             </div>
                           </div>
