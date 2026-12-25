@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { MoreVertical, Trash2 } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { callPractitionersAPI } from '@/lib/practitioner-api'
+import Toggle from '@/components/ui/Toggle'
 
 interface Practitioner {
   id: string
@@ -167,6 +168,22 @@ export default function PractitionerTable({
     }
   }
 
+  const handleToggleActive = async (practitioner: Practitioner) => {
+    try {
+      await callPractitionersAPI('update', {
+        practitioner_id: practitioner.id,
+        active: !practitioner.active,
+      })
+      setPractitioners(current => current.map(item => (
+        item.id === practitioner.id ? { ...item, active: !item.active } : item
+      )))
+      onRefresh()
+    } catch (error) {
+      console.error('Failed to toggle practitioner status:', error)
+      alert(`更新上下架狀態失敗：${error instanceof Error ? error.message : '請稍後重試'}`)
+    }
+  }
+
   // 篩選和搜尋
   const filteredPractitioners = practitioners.filter((p) => {
     // 搜尋過濾
@@ -310,15 +327,16 @@ export default function PractitionerTable({
 
               {/* 狀態 */}
               <td className="px-6 py-4 text-sm">
-                {practitioner.active ? (
-                  <span className="inline-block px-2 py-1 bg-success-light border border-success rounded text-xs text-success">
-                    活躍
+                <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
+                  <Toggle
+                    checked={practitioner.active}
+                    onChange={() => { void handleToggleActive(practitioner) }}
+                    ariaLabel={`${practitioner.full_name}${practitioner.active ? '下架' : '上架'}`}
+                  />
+                  <span className={practitioner.active ? 'text-xs font-medium text-success' : 'text-xs font-medium text-text-secondary'}>
+                    {practitioner.active ? '上架中' : '已下架'}
                   </span>
-                ) : (
-                  <span className="inline-block px-2 py-1 bg-surface-secondary border border-slate-200 rounded text-xs text-text-secondary">
-                    停用
-                  </span>
-                )}
+                </div>
               </td>
 
               {/* 操作 */}
