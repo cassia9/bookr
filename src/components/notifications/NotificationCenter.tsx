@@ -21,6 +21,7 @@ import Button from '../ui/Button'
 import Drawer from '../ui/Drawer'
 import IconButton from '../ui/IconButton'
 import { toast } from '../ui/Snackbar'
+import { SkeletonBlock } from '../ui/LoadingState'
 
 type NotificationTab = 'pending' | 'all'
 
@@ -582,7 +583,7 @@ function NotificationSkeleton() {
   return (
     <div className="space-y-3" aria-label="載入通知中">
       {[0, 1, 2].map(index => (
-        <div key={index} className="h-28 rounded-2xl bg-slate-100 animate-pulse" />
+        <SkeletonBlock key={index} className="h-28 rounded-2xl bg-slate-100" />
       ))}
     </div>
   )

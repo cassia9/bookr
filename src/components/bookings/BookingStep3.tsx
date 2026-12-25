@@ -8,6 +8,7 @@ import { AlertCircle } from 'lucide-react'
 import * as BookingAPI from '@/lib/bookings/api'
 import Select from '@/components/ui/Select'
 import { PractitionerSummary, ServiceSummary } from '@/types/booking'
+import Spinner from '@/components/ui/Spinner'
 
 interface BookingStep3Props {
   selectedPractitioner: PractitionerSummary | null
@@ -199,7 +200,7 @@ export default function BookingStep3({
 
       {isCheckingConflict && (
         <div className="text-center text-sm text-slate-600">
-          <div className="inline-block animate-spin rounded-full h-4 w-4 border-2 border-slate-300 border-t-slate-900 mr-2" />
+          <Spinner size="sm" tone="current" className="mr-2" />
           檢查衝突中...
         </div>
       )}

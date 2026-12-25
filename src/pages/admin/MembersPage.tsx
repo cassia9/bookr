@@ -7,6 +7,7 @@ import { Card } from '@/components/ui/Card'
 import Modal from '@/components/ui/Modal'
 import { toast } from '@/components/ui/Snackbar'
 import ConfirmModal from '@/components/ui/ConfirmModal'
+import { SkeletonBlock } from '@/components/ui/LoadingState'
 
 interface Member {
   id: string
@@ -173,9 +174,9 @@ export default function MembersPage() {
             // 骨架屏
             <div className="p-6 space-y-4">
               {[1, 2, 3].map(i => (
-                <div key={i} className="flex gap-4 animate-pulse">
-                  <div className="flex-1 h-12 bg-gray-200 rounded"></div>
-                  <div className="flex-1 h-12 bg-gray-200 rounded"></div>
+                <div key={i} className="flex gap-4">
+                  <SkeletonBlock className="flex-1 h-12 rounded bg-slate-200" />
+                  <SkeletonBlock className="flex-1 h-12 rounded bg-slate-200" />
                   <div className="flex-1 h-12 bg-gray-200 rounded"></div>
                   <div className="w-24 h-12 bg-gray-200 rounded"></div>
                 </div>
