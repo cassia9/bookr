@@ -5,6 +5,7 @@ import { supabase } from '@/lib/supabase'
 import Button from '@/components/ui/Button'
 import Input from '@/components/ui/Input'
 import FormField from '@/components/ui/FormField'
+import LoadingState from '@/components/ui/LoadingState'
 import { toast } from '@/components/ui/Snackbar'
 
 interface InvitationInfo {
@@ -169,7 +170,7 @@ export default function AcceptInvitationPage() {
   if (pageState === 'loading') {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-50">
-        <div className="w-8 h-8 border-2 border-violet-500 border-t-transparent rounded-full animate-spin" />
+        <LoadingState label="正在確認邀請…" />
       </div>
     )
   }
