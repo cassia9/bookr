@@ -743,7 +743,7 @@ export default function BookingsPage() {
               loading ? 'opacity-100' : 'opacity-0',
             )}
           >
-            <div className="h-full w-full bg-indigo-400 animate-pulse" />
+            <div className="h-full w-full bg-[#78A83B] animate-pulse" />
           </div>
 
         {/* ── Calendar mode ── */}
