@@ -14,6 +14,7 @@ import TimePicker from '@/components/ui/TimePicker'
 import Modal from '@/components/ui/Modal'
 import Toggle from '@/components/ui/Toggle'
 import Spinner from '@/components/ui/Spinner'
+import LoadingState, { SkeletonBlock } from '@/components/ui/LoadingState'
 import Input from '@/components/ui/Input'
 import Textarea from '@/components/ui/Textarea'
 import FormField from '@/components/ui/FormField'
@@ -58,19 +59,19 @@ export default function ComponentsPage() {
   const [drawerOpen, setDrawerOpen] = useState(false)
 
   const practitionerOptions = [
-    { value: '1', label: '王小明', color: '#6366f1' },
+    { value: '1', label: '王小明', color: '#78A83B' },
     { value: '2', label: '李美華', color: '#f59e0b' },
     { value: '3', label: '陳大為', color: '#10b981' },
   ]
 
-  const BADGE_VARIANTS: BadgeVariant[] = ['indigo', 'green', 'amber', 'red', 'slate', 'blue', 'violet', 'teal']
+  const BADGE_VARIANTS: BadgeVariant[] = ['green', 'amber', 'red', 'slate', 'blue']
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-[#F7F8F5]">
       {/* 頁首 */}
-      <div className="bg-white border-b border-slate-200 px-8 py-6 shadow-sm">
-        <h1 className="text-3xl font-bold text-slate-900">元件庫</h1>
-        <p className="text-sm text-slate-500 mt-1">開發前請先在這裡找可用元件，避免重複製作相同元件</p>
+      <div className="bg-white border-b border-[#DEE6D9] px-8 py-6 shadow-[0_8px_24px_-18px_rgba(23,32,22,0.34)]">
+        <h1 className="text-3xl font-bold text-[#172016]">元件庫</h1>
+        <p className="text-sm text-[#71806B] mt-1">開發前請先在這裡找可用元件，避免重複製作相同元件</p>
       </div>
 
       <div className="max-w-3xl mx-auto px-8 py-8">
@@ -286,6 +287,12 @@ export default function ComponentsPage() {
           </Row>
         </Section>
 
+        <Section title="LoadingState 共用載入狀態">
+          <LoadingState label="載入預約資料…" />
+          <SkeletonBlock className="h-16 w-full" />
+          <p className="text-xs text-[#71806B]">頁面載入優先使用 LoadingState；內容等待使用 SkeletonBlock。</p>
+        </Section>
+
         {/* ── 9. Toast / Snackbar ── */}
         <Section title="Toast 通知">
           <Row label="觸發">
@@ -342,9 +349,9 @@ export default function ComponentsPage() {
               { name: 'Slate 500', bg: 'bg-slate-500', text: 'text-white' },
               { name: 'Slate 200', bg: 'bg-slate-200', text: 'text-slate-800' },
               { name: 'Slate 50', bg: 'bg-slate-50', text: 'text-slate-700 border border-slate-200' },
-              { name: 'Indigo 600', bg: 'bg-indigo-600', text: 'text-white' },
-              { name: 'Indigo 100', bg: 'bg-indigo-100', text: 'text-indigo-700' },
-              { name: 'Emerald 600', bg: 'bg-emerald-600', text: 'text-white' },
+              { name: 'Bookr Green', bg: 'bg-[#78A83B]', text: 'text-white' },
+              { name: 'Green Light', bg: 'bg-[#DDECC8]', text: 'text-[#648F2F]' },
+              { name: 'Green Deep', bg: 'bg-[#648F2F]', text: 'text-white' },
               { name: 'Amber 500', bg: 'bg-amber-500', text: 'text-white' },
               { name: 'Red 500', bg: 'bg-red-500', text: 'text-white' },
             ].map(c => (
@@ -365,7 +372,7 @@ export default function ComponentsPage() {
               { name: 'rounded-3xl (24px)', cls: 'rounded-3xl' },
               { name: 'rounded-full', cls: 'rounded-full' },
             ].map(r => (
-              <div key={r.name} className={`${r.cls} bg-indigo-100 text-indigo-700 px-4 py-2 text-xs font-medium`}>
+              <div key={r.name} className={`${r.cls} bg-[#DDECC8] text-[#648F2F] px-4 py-2 text-xs font-medium`}>
                 {r.name}
               </div>
             ))}

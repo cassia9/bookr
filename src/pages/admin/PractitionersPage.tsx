@@ -11,6 +11,7 @@ import DatePicker from '../../components/ui/DatePicker'
 import TimePicker from '../../components/ui/TimePicker'
 import PractitionerDrawer from '../../components/PractitionerDrawer'
 import { useAuth } from '../../lib/auth'
+import LoadingState, { InlineLoading } from '../../components/ui/LoadingState'
 
 const COLORS = [
   '#6366f1', '#8b5cf6', '#ec4899', '#f43f5e',
@@ -185,9 +186,7 @@ export default function PractitionersPage() {
       </div>
 
       {loading ? (
-        <div className="flex justify-center py-16">
-          <div className="w-6 h-6 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin" />
-        </div>
+        <LoadingState label="載入老師資料…" className="py-16" />
       ) : practitioners.length === 0 ? (
         <div className="bg-white rounded-3xl border border-slate-100 shadow-sm p-12 text-center">
           <UserCircle size={40} strokeWidth={1.5} className="mx-auto mb-3 text-slate-200" />
@@ -409,9 +408,7 @@ export default function PractitionersPage() {
               已設定的封鎖時段
             </p>
             {blocksLoading ? (
-              <div className="flex justify-center py-6">
-                <div className="w-5 h-5 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin" />
-              </div>
+              <InlineLoading label="載入封鎖時段…" className="justify-center py-6" />
             ) : blocks.length === 0 ? (
               <div className="py-6 text-center bg-white rounded-2xl border border-slate-100">
                 <CalendarOff size={24} strokeWidth={1.5} className="mx-auto mb-2 text-slate-300" />

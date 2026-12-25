@@ -128,12 +128,12 @@ export default function Select({
         className={cn(
           'w-full flex items-center justify-between px-3 py-2.5 text-sm transition-colors text-left',
           value === ''
-            ? 'bg-indigo-50 text-indigo-700 font-medium'
+            ? 'bg-[#F1F7E8] text-[#648F2F] font-medium'
             : 'text-slate-400 hover:bg-slate-50',
         )}
       >
         <span>{placeholder}</span>
-        {value === '' && <Check size={14} strokeWidth={2} className="text-indigo-500" />}
+        {value === '' && <Check size={14} strokeWidth={2} className="text-[#78A83B]" />}
       </button>
 
       {options.length > 0 && <div className="border-t border-slate-100 mx-2" />}
@@ -149,7 +149,7 @@ export default function Select({
           className={cn(
             'w-full flex items-center justify-between gap-2 px-3 py-2.5 text-sm transition-colors text-left',
             opt.value === value
-              ? 'bg-indigo-50 text-indigo-700 font-medium'
+              ? 'bg-[#F1F7E8] text-[#648F2F] font-medium'
               : 'text-slate-700 hover:bg-slate-50',
           )}
         >
@@ -159,7 +159,7 @@ export default function Select({
             )}
             {opt.label}
           </span>
-          {opt.value === value && <Check size={14} strokeWidth={2} className="text-indigo-500 flex-shrink-0" />}
+          {opt.value === value && <Check size={14} strokeWidth={2} className="text-[#78A83B] flex-shrink-0" />}
         </button>
       ))}
     </div>,
@@ -182,7 +182,7 @@ export default function Select({
           'w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-2xl border text-sm text-left transition-all',
           'bg-slate-50 hover:bg-white disabled:opacity-50 disabled:cursor-not-allowed',
           open
-            ? 'border-indigo-400 ring-2 ring-indigo-100 bg-white'
+            ? 'border-[#78A83B] ring-2 ring-[#DDECC8] bg-white'
             : error
             ? 'border-red-400 ring-2 ring-red-100 bg-white'
             : 'border-slate-200 hover:border-slate-300',
@@ -204,7 +204,7 @@ export default function Select({
           style={{ marginRight: 4 }}
           className={cn(
             'flex-shrink-0 text-slate-400 transition-all duration-200',
-            open ? 'rotate-180 text-indigo-500' : '',
+            open ? 'rotate-180 text-[#78A83B]' : '',
           )}
         />
       </button>

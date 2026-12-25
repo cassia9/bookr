@@ -62,7 +62,7 @@ const STATUS_COLOR: Record<string, string> = {
 }
 const GANTT_COLOR: Record<string, string> = {
   pending:   '#f59e0b',
-  confirmed: '#6366f1',
+  confirmed: '#78A83B',
   completed: '#22c55e',
   cancelled: '#94a3b8',
   no_show:   '#ef4444',
@@ -380,7 +380,7 @@ export default function BookingsPage() {
     }
     return {
       style: {
-        backgroundColor: event.resource.practitioner?.color ?? '#6366f1',
+        backgroundColor: event.resource.practitioner?.color ?? '#78A83B',
         borderRadius: '6px',
         border: 'none',
       },
@@ -645,7 +645,7 @@ export default function BookingsPage() {
           {/* Row 1: title + new booking button */}
           <div className="flex items-center justify-between mb-3">
             <h1 className="text-3xl font-bold text-text-primary flex items-center gap-2.5">
-              <CalendarRange size={22} strokeWidth={1.5} className="text-indigo-500" />
+              <CalendarRange size={22} strokeWidth={1.5} className="text-[#78A83B]" />
               預約管理
             </h1>
             <Button onClick={openNewBooking}>
@@ -743,7 +743,7 @@ export default function BookingsPage() {
               loading ? 'opacity-100' : 'opacity-0',
             )}
           >
-            <div className="h-full w-full bg-indigo-400 animate-pulse" />
+            <div className="h-full w-full bg-[#78A83B] animate-pulse" />
           </div>
 
         {/* ── Calendar mode ── */}
@@ -816,7 +816,7 @@ export default function BookingsPage() {
                     return (
                       <tr key={p.id} className={cn(
                         'border-b border-slate-100 transition-colors',
-                        isOver ? 'bg-indigo-50/60' : 'hover:bg-slate-50/50 group',
+                        isOver ? 'bg-[#F1F7E8]/80' : 'hover:bg-slate-50/50 group',
                       )}>
                         <td className="px-4 py-3 sticky left-0 bg-white border-r border-slate-200 z-10">
                           <PractitionerCell p={p} />
@@ -907,7 +907,7 @@ export default function BookingsPage() {
                             const isTerminal  = ['completed', 'cancelled', 'no_show'].includes(ev.resource.status)
                             const color = isCompleted ? '#94a3b8'
                               : ev.resource.status === 'cancelled' || ev.resource.status === 'no_show' ? '#cbd5e1'
-                              : (ev.resource.practitioner?.color ?? '#6366f1')
+                              : (ev.resource.practitioner?.color ?? '#78A83B')
                             const bufW  = (ev.resource.buffer_minutes / 60) * HOUR_WIDTH
                             const isDraggable = ['pending', 'confirmed'].includes(ev.resource.status)
                             if (left < 0 || left > totalGanttWidth) return null
@@ -973,12 +973,12 @@ export default function BookingsPage() {
                     {weekDays.map(day => (
                       <th key={day.toISOString()}
                         className="border-b border-r border-slate-100 text-xs font-medium text-slate-500 text-center py-2.5 px-2 min-w-[120px]">
-                        <div className={cn(isSameDay(day, new Date()) && 'text-indigo-600 font-semibold')}>
+                        <div className={cn(isSameDay(day, new Date()) && 'text-[#648F2F] font-semibold')}>
                           {format(day, 'E', { locale: zhTW })}
                         </div>
                         <div className={cn(
                           'text-base font-bold mt-0.5 w-7 h-7 rounded-full flex items-center justify-center mx-auto',
-                          isSameDay(day, new Date()) ? 'bg-indigo-600 text-white' : 'text-slate-800',
+                          isSameDay(day, new Date()) ? 'bg-[#78A83B] text-white' : 'text-slate-800',
                         )}>
                           {format(day, 'd')}
                         </div>
@@ -1006,8 +1006,8 @@ export default function BookingsPage() {
                             key={day.toISOString()}
                             className={cn(
                               'border-r border-slate-100 px-2 py-2 align-top cursor-pointer transition-colors',
-                              isSameDay(day, new Date()) && !isOver && 'bg-indigo-50/30',
-                              isOver && 'bg-indigo-100/60',
+                              isSameDay(day, new Date()) && !isOver && 'bg-[#F1F7E8]/50',
+                              isOver && 'bg-[#DDECC8]/70',
                               !isOver && 'hover:bg-slate-50/50',
                             )}
                             onClick={() => {
@@ -1050,7 +1050,7 @@ export default function BookingsPage() {
                                 const isTerminal2  = ['completed', 'cancelled', 'no_show'].includes(ev.resource.status)
                                 const weekColor = isCompleted2 ? '#94a3b8'
                                   : ev.resource.status === 'cancelled' || ev.resource.status === 'no_show' ? '#cbd5e1'
-                                  : (ev.resource.practitioner?.color ?? '#6366f1')
+                                  : (ev.resource.practitioner?.color ?? '#78A83B')
                                 return (
                                   <div
                                     key={ev.id}
@@ -1179,7 +1179,7 @@ export default function BookingsPage() {
               <InfoRow label="從業人員">
                 <div className="flex items-center gap-2">
                   <div className="w-6 h-6 rounded-xl flex items-center justify-center text-white text-xs font-semibold"
-                    style={{ backgroundColor: selectedEvent.resource.practitioner?.color ?? '#6366f1' }}>
+                        style={{ backgroundColor: selectedEvent.resource.practitioner?.color ?? '#78A83B' }}>
                     {selectedEvent.resource.practitioner?.full_name?.[0]}
                   </div>
                   <span className="text-sm text-slate-900">{selectedEvent.resource.practitioner?.full_name}</span>
@@ -1283,8 +1283,8 @@ export default function BookingsPage() {
 
               <div className="flex items-start gap-3">
                 <div className="flex-shrink-0 mt-0.5">
-                  <div className="w-7 h-7 rounded-full bg-indigo-100 flex items-center justify-center">
-                    <span className="text-xs text-indigo-600">後</span>
+                  <div className="w-7 h-7 rounded-full bg-[#F1F7E8] flex items-center justify-center">
+                    <span className="text-xs text-[#648F2F]">後</span>
                   </div>
                 </div>
                 <div>
@@ -1293,7 +1293,7 @@ export default function BookingsPage() {
                     {format(dragConfirm.newEnd, 'HH:mm')}
                   </p>
                   {dragConfirm.newPractitionerId !== dragConfirm.event.resource.practitioner?.id && (
-                    <p className="text-xs text-indigo-600 mt-0.5">
+                    <p className="text-xs text-[#648F2F] mt-0.5">
                       從業人員：{practitioners.find(p => p.id === dragConfirm.newPractitionerId)?.full_name ?? '—'}
                     </p>
                   )}
@@ -1377,7 +1377,7 @@ function PractitionerCell({ p }: { p: Practitioner }) {
     <div className="flex items-center gap-2">
       <div
         className="w-7 h-7 rounded-full flex items-center justify-center text-white text-xs font-semibold flex-shrink-0"
-        style={{ backgroundColor: p.color ?? '#6366f1' }}
+        style={{ backgroundColor: p.color ?? '#78A83B' }}
       >
         {p.full_name[0]}
       </div>

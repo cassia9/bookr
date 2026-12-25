@@ -26,6 +26,8 @@ import TimePicker from '@/components/ui/TimePicker'
 import Modal from '@/components/ui/Modal'
 import Badge from '@/components/ui/Badge'
 import Alert from '@/components/ui/Alert'
+import LoadingState from '@/components/ui/LoadingState'
+import { shadow } from '@/lib/styles'
 import type { BadgeVariant } from '@/components/ui/Badge'
 import { parseIntegerInput } from '@/lib/numeric-input'
 
@@ -995,10 +997,10 @@ export default function CalendarPage({
 
         {isLoading ? (
           <div className="flex justify-center items-center h-64">
-            <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-black" />
+            <LoadingState label="載入行事曆…" />
           </div>
         ) : bookingsError ? null : (
-          <div className="overflow-hidden rounded-[2px] border border-slate-200/80 bg-white shadow-sm sm:rounded-2xl sm:border-0 sm:shadow-lg">
+          <div className={`overflow-hidden rounded-[2px] border border-slate-200/80 bg-white ${shadow.card} sm:rounded-2xl sm:border-0`}>
 
             {/* 月視圖 */}
             {view === 'month' && (

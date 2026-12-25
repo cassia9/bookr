@@ -18,6 +18,7 @@ import FormField from '@/components/ui/FormField'
 import Button from '@/components/ui/Button'
 import Textarea from '@/components/ui/Textarea'
 import Select from '@/components/ui/Select'
+import LoadingState from '@/components/ui/LoadingState'
 import type { Service, Practitioner } from '@/types/database'
 import {
   publicLanguageOptions,
@@ -960,9 +961,7 @@ function Step4Time({ i18n, storeId, date, serviceId, practitionerId, selected, n
       )}
 
       {loading ? (
-        <div className="flex justify-center py-16">
-          <div className="w-7 h-7 border-2 border-[#6F9D2D] border-t-transparent rounded-full animate-spin" />
-        </div>
+        <LoadingState className="py-16" />
       ) : loadError ? (
         <div className="rounded-2xl border border-red-100 bg-red-50 px-4 py-8 text-center text-sm text-red-600">
           {t('booking.time.loadError')}

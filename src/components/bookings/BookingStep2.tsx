@@ -6,6 +6,7 @@ import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
 import * as BookingAPI from '@/lib/bookings/api'
 import { PractitionerSummary, ServiceSummary } from '@/types/booking'
+import Spinner from '@/components/ui/Spinner'
 
 interface BookingStep2Props {
   selectedPractitioner: PractitionerSummary | null
@@ -81,7 +82,7 @@ export default function BookingStep2({
 
         {isLoadingPractitioners ? (
           <div className="flex items-center justify-center py-6">
-            <div className="animate-spin rounded-full h-5 w-5 border-2 border-slate-300 border-t-slate-900" />
+            <Spinner size="sm" tone="current" />
             <span className="text-sm text-slate-600 ml-2">載入中...</span>
           </div>
         ) : (
@@ -120,7 +121,7 @@ export default function BookingStep2({
 
           {isLoadingServices ? (
             <div className="flex items-center justify-center py-6">
-              <div className="animate-spin rounded-full h-5 w-5 border-2 border-slate-300 border-t-slate-900" />
+              <Spinner size="sm" tone="current" />
               <span className="text-sm text-slate-600 ml-2">載入課程中...</span>
             </div>
           ) : services.length > 0 ? (

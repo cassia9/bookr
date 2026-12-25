@@ -8,7 +8,7 @@ export interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElemen
 
 /**
  * Textarea — 多行文字輸入
- * 樣式：rounded-2xl, focus:ring-indigo-400
+ * 樣式：rounded-2xl, focus:ring 綠色設計令牌
  */
 const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
   ({ className, error = false, disabled, rows = 3, ...props }, ref) => {
@@ -23,7 +23,7 @@ const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
           'focus:outline-none focus:ring-2 focus:bg-white',
           error
             ? 'border-red-400 ring-2 ring-red-100 bg-white'
-            : 'border-slate-200 focus:border-indigo-400 focus:ring-indigo-100',
+            : 'border-slate-200 focus:border-[#78A83B] focus:ring-[#DDECC8]',
           disabled && 'opacity-50 cursor-not-allowed bg-slate-50',
           className,
         )}

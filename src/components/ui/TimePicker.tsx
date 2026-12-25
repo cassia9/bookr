@@ -87,7 +87,7 @@ export default function TimePicker({
           'w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-2xl border text-sm text-left transition-all',
           'bg-slate-50 hover:bg-white disabled:opacity-50 disabled:cursor-not-allowed',
           open
-            ? 'border-indigo-400 ring-2 ring-indigo-100 bg-white'
+            ? 'border-[#78A83B] ring-2 ring-[#DDECC8] bg-white'
             : error
             ? 'border-red-400 ring-2 ring-red-100 bg-white'
             : 'border-slate-200 hover:border-slate-300',
@@ -102,7 +102,7 @@ export default function TimePicker({
           style={{ marginRight: 4 }}
           className={cn(
             'flex-shrink-0 transition-colors',
-            open ? 'text-indigo-500' : 'text-slate-400',
+            open ? 'text-[#78A83B]' : 'text-slate-400',
           )}
         />
       </button>
@@ -124,12 +124,12 @@ export default function TimePicker({
             className={cn(
               'w-full flex items-center justify-between px-3 py-2.5 text-sm transition-colors text-left',
               value === ''
-                ? 'bg-indigo-50 text-indigo-700 font-medium'
+                ? 'bg-[#F1F7E8] text-[#648F2F] font-medium'
                 : 'text-slate-400 hover:bg-slate-50',
             )}
           >
             <span>{placeholder}</span>
-            {value === '' && <Check size={14} strokeWidth={2} className="text-indigo-500" />}
+            {value === '' && <Check size={14} strokeWidth={2} className="text-[#78A83B]" />}
           </button>
 
           {/* Divider */}
@@ -145,12 +145,12 @@ export default function TimePicker({
               className={cn(
                 'w-full flex items-center justify-between px-3 py-2 text-sm transition-colors text-left tabular-nums',
                 slot === value
-                  ? 'bg-indigo-50 text-indigo-700 font-medium'
+                  ? 'bg-[#F1F7E8] text-[#648F2F] font-medium'
                   : 'text-slate-700 hover:bg-slate-50',
               )}
             >
               <span>{slot}</span>
-              {slot === value && <Check size={14} strokeWidth={2} className="text-indigo-500 flex-shrink-0" />}
+              {slot === value && <Check size={14} strokeWidth={2} className="text-[#78A83B] flex-shrink-0" />}
             </button>
           ))}
         </div>

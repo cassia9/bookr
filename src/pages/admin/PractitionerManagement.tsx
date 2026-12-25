@@ -9,6 +9,7 @@ import Button from '@/components/ui/Button'
 import SearchInput from '@/components/ui/SearchInput'
 import Select from '@/components/ui/Select'
 import { useAuth } from '@/lib/auth'
+import { SkeletonBlock } from '@/components/ui/LoadingState'
 
 interface PractitionerStats {
   total: number
@@ -132,10 +133,7 @@ export default function PractitionerManagement() {
           {isLoadingStats ? (
             <div className="grid grid-cols-2 gap-3 sm:gap-6">
               {[1, 2].map((i) => (
-                <div
-                  key={i}
-                  className="h-24 bg-slate-50 rounded-xl animate-pulse"
-                />
+                <SkeletonBlock key={i} className="h-24 rounded-xl bg-slate-50" />
               ))}
             </div>
           ) : (

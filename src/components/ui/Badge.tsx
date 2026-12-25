@@ -3,14 +3,14 @@ import { cn } from '../../lib/cn'
 export type BadgeVariant = 'indigo' | 'green' | 'amber' | 'red' | 'slate' | 'blue' | 'violet' | 'teal'
 
 const VARIANT_CLS: Record<BadgeVariant, string> = {
-  indigo: 'bg-indigo-100 text-indigo-700',
-  green:  'bg-green-100  text-green-700',
+  indigo: 'bg-[#DDECC8] text-[#648F2F]',
+  green:  'bg-[#DDECC8] text-[#648F2F]',
   amber:  'bg-amber-100  text-amber-700',
   red:    'bg-red-100    text-red-600',
   slate:  'bg-slate-100  text-slate-500',
   blue:   'bg-blue-100   text-blue-700',
-  violet: 'bg-violet-100 text-violet-700',
-  teal:   'bg-teal-100   text-teal-700',
+  violet: 'bg-[#DDECC8] text-[#648F2F]',
+  teal:   'bg-[#DDECC8] text-[#648F2F]',
 }
 
 interface Props {

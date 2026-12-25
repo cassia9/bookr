@@ -17,6 +17,7 @@ import {
 import { supabase } from '@/lib/supabase'
 import Badge from '@/components/ui/Badge'
 import Spinner from '@/components/ui/Spinner'
+import { SkeletonBlock } from '@/components/ui/LoadingState'
 
 // ── 型別 ─────────────────────────────────────────────────────────────────────
 
@@ -284,7 +285,7 @@ export default function DashboardPage() {
         {loadingKpi ? (
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
             {[1,2,3,4].map(i => (
-              <div key={i} className="bg-white rounded-2xl border border-slate-200 h-28 animate-pulse" />
+              <SkeletonBlock key={i} className="h-28 rounded-2xl border border-slate-200 bg-white" />
             ))}
           </div>
         ) : kpi ? (

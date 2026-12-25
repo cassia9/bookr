@@ -1,6 +1,7 @@
 import { cn } from '../../lib/cn'
 
 type Size = 'sm' | 'md' | 'lg'
+type Tone = 'accent' | 'current' | 'inverse'
 
 const SIZE_CLS: Record<Size, string> = {
   sm: 'w-4 h-4 border-2',
@@ -10,13 +11,21 @@ const SIZE_CLS: Record<Size, string> = {
 
 interface Props {
   size?: Size
+  tone?: Tone
   className?: string
 }
 
-export default function Spinner({ size = 'md', className }: Props) {
+const TONE_CLS: Record<Tone, string> = {
+  accent: 'border-[#DDECC8] border-t-[#78A83B]',
+  current: 'border-current/25 border-t-current',
+  inverse: 'border-white/35 border-t-white',
+}
+
+export default function Spinner({ size = 'md', tone = 'accent', className }: Props) {
   return (
     <div className={cn(
-      'rounded-full border-indigo-600 border-t-transparent animate-spin',
+      'rounded-full animate-spin',
+      TONE_CLS[tone],
       SIZE_CLS[size],
       className,
     )} />
@@ -26,8 +35,8 @@ export default function Spinner({ size = 'md', className }: Props) {
 /** 整頁居中的 loading 狀態 */
 export function PageSpinner() {
   return (
-    <div className="flex justify-center py-16">
-      <Spinner size="md" />
+    <div className="flex justify-center py-16" role="status" aria-label="載入中">
+      <Spinner size="md" tone="accent" />
     </div>
   )
 }

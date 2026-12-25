@@ -5,12 +5,12 @@
 
 export const inputCls =
   'w-full px-3 py-2.5 rounded-2xl border border-slate-200 text-sm outline-none ' +
-  'focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 transition ' +
+  'focus:border-[#78A83B] focus:ring-2 focus:ring-[#DDECC8] transition ' +
   'bg-slate-50 hover:bg-white focus:bg-white placeholder:text-slate-400'
 
 export const inputErrorCls =
   'w-full px-3 py-2.5 rounded-2xl border border-red-400 text-sm outline-none ' +
-  'focus:border-red-400 focus:ring-2 focus:ring-red-100 transition ' +
+  'focus:border-[#C94A43] focus:ring-2 focus:ring-[#FBE3E1] transition ' +
   'bg-white placeholder:text-slate-400'
 
 export const selectCls = inputCls   // select 使用相同樣式
@@ -57,7 +57,7 @@ export type RadiusLevel = keyof typeof radius
  */
 export const shadow = {
   xs:      'shadow-sm',
-  card:    'shadow-md',
+  card:    'shadow-[0_14px_34px_-22px_rgba(23,32,22,0.34)]',
   panel:   'shadow-lg',
   float:   'shadow-xl',
   overlay: 'shadow-2xl',
