@@ -66,6 +66,19 @@ interface ClientBooking {
   practitioner_name: string
   service_name: string
   service_duration: number
+  voucher_status?: 'reserved' | 'redeemed' | 'released' | null
+}
+
+interface VoucherAdjustmentLog {
+  id: string
+  service_name: string
+  quantity: number
+  available_after: number
+  reserved_after: number
+  used_after: number
+  reason: string | null
+  actor_label: string
+  created_at: string
 }
 
 // ── 狀態 Badge 設定 ──────────────────────────────────────────────────────────
@@ -268,6 +281,7 @@ function ClientVoucherSection({ client, active }: { client: ClientStat; active: 
   const [vouchers, setVouchers] = useState<ClientVoucherWithItems[]>([])
   const [products, setProducts] = useState<VoucherProductWithItems[]>([])
   const [loading, setLoading] = useState(true)
+  const [adjustmentLogs, setAdjustmentLogs] = useState<VoucherAdjustmentLog[]>([])
   const [saleOpen, setSaleOpen] = useState(false)
   const [manageVoucher, setManageVoucher] = useState<VoucherSaleWithRelations | null>(null)
 
@@ -279,6 +293,40 @@ function ClientVoucherSection({ client, active }: { client: ClientStat; active: 
       ])
       setVouchers(voucherData)
       setProducts(productData)
+
+      const itemIds = voucherData.flatMap(voucher => voucher.client_voucher_items.map(item => item.id))
+      if (itemIds.length) {
+        const { data: ledgerData } = await supabase
+          .from('voucher_ledger')
+          .select('id, client_voucher_item_id, quantity, available_after, reserved_after, used_after, reason, actor_user_id, created_at')
+          .in('client_voucher_item_id', itemIds)
+          .eq('action', 'adjusted')
+          .order('created_at', { ascending: false })
+
+        const actorIds = [...new Set((ledgerData ?? [])
+          .map(entry => entry.actor_user_id)
+          .filter((id): id is string => Boolean(id)))]
+        const { data: actors } = actorIds.length
+          ? await supabase.from('users').select('id, full_name, email').in('id', actorIds)
+          : { data: [] as Array<{ id: string; full_name: string; email: string }> }
+        const actorMap = new Map((actors ?? []).map(actor => [actor.id, actor.full_name || actor.email]))
+        const itemMap = new Map(voucherData.flatMap(voucher => (
+          voucher.client_voucher_items.map(item => [item.id, item.service_name_snapshot] as const)
+        )))
+        setAdjustmentLogs((ledgerData ?? []).map(entry => ({
+          id: entry.id,
+          service_name: itemMap.get(entry.client_voucher_item_id) ?? '商品券課程',
+          quantity: entry.quantity,
+          available_after: entry.available_after,
+          reserved_after: entry.reserved_after,
+          used_after: entry.used_after,
+          reason: entry.reason,
+          actor_label: actorMap.get(entry.actor_user_id ?? '') ?? '系統管理員',
+          created_at: entry.created_at,
+        })))
+      } else {
+        setAdjustmentLogs([])
+      }
     } catch (error) {
       const message = error instanceof Error ? error.message : '操作失敗'
       toast.error('無法載入客戶商品券', message)
@@ -299,6 +347,14 @@ function ClientVoucherSection({ client, active }: { client: ClientStat; active: 
     && (!voucher.expires_on || voucher.expires_on >= today)
     && voucher.client_voucher_items.some(item => getAvailableQuantity(item) > 0)
   ))
+  const accountingVouchers = vouchers.filter(voucher => voucher.status === 'active')
+  const purchasedSessions = accountingVouchers.reduce((sum, voucher) => (
+    sum + voucher.client_voucher_items.reduce((itemSum, item) => itemSum + item.total_quantity, 0)
+  ), 0)
+  const usedSessions = accountingVouchers.reduce((sum, voucher) => (
+    sum + voucher.client_voucher_items.reduce((itemSum, item) => itemSum + item.used_quantity, 0)
+  ), 0)
+  const unusedSessions = Math.max(purchasedSessions - usedSessions, 0)
   const availableSessions = usableVouchers.reduce((sum, voucher) => (
     sum + voucher.client_voucher_items.reduce(
       (itemSum, item) => itemSum + getAvailableQuantity(item),
@@ -314,8 +370,12 @@ function ClientVoucherSection({ client, active }: { client: ClientStat; active: 
           <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#668B32]">
             <Gift size={14} /> 商品券
           </p>
-          <p className="mt-1 font-mono text-xl font-bold text-slate-900">{availableSessions} 堂可用</p>
-          <p className="mt-0.5 text-xs text-slate-400">{usableVouchers.length} 張使用中</p>
+          <div className="mt-1 flex items-baseline gap-3 font-mono text-sm font-bold text-slate-900">
+            <span>已使用 {usedSessions} 堂</span>
+            <span className="text-slate-300">＋</span>
+            <span>未使用 {unusedSessions} 堂</span>
+          </div>
+          <p className="mt-0.5 text-xs text-slate-400">合計購買 {purchasedSessions} 堂 · 目前可預約 {availableSessions} 堂</p>
         </div>
         <Button
           size="sm"
@@ -343,11 +403,17 @@ function ClientVoucherSection({ client, active }: { client: ClientStat; active: 
               <div key={voucher.id} className="rounded-xl bg-white px-3 py-2.5 shadow-sm">
                 <div className="flex items-center justify-between gap-3">
                   <p className="truncate text-sm font-medium text-slate-800">{voucher.product_name_snapshot}</p>
-                  <span className="shrink-0 font-mono text-xs font-semibold text-[#668B32]">剩 {remaining} 堂</span>
+                  <span className="shrink-0 font-mono text-xs font-semibold text-[#668B32]">
+                    已用 {voucher.client_voucher_items.reduce((sum, item) => sum + item.used_quantity, 0)} · 未用 {Math.max(
+                      voucher.client_voucher_items.reduce((sum, item) => sum + item.total_quantity, 0)
+                        - voucher.client_voucher_items.reduce((sum, item) => sum + item.used_quantity, 0),
+                      0,
+                    )}
+                  </span>
                 </div>
                 <div className="mt-1 flex items-end justify-between gap-2">
                   <p className="text-[11px] text-slate-400">
-                    {reserved > 0 ? `${reserved} 堂已預約 · ` : ''}
+                    {reserved > 0 ? `${reserved} 堂已預約 · ` : ''}{remaining} 堂目前可預約 · {' '}
                     {voucher.expires_on ? `有效至 ${voucher.expires_on}` : '永久有效'}
                   </p>
                   {isAdmin && (
@@ -371,6 +437,25 @@ function ClientVoucherSection({ client, active }: { client: ClientStat; active: 
         <p className="mt-4 border-t border-[#DDE8CB] pt-3 text-xs text-slate-400">
           尚無可使用商品券{!activeProducts.length && '，請先到商品券頁建立方案'}
         </p>
+      )}
+
+      {adjustmentLogs.length > 0 && (
+        <div className="mt-4 border-t border-[#DDE8CB] pt-3">
+          <p className="text-xs font-semibold text-slate-600">手動調整紀錄</p>
+          <div className="mt-2 space-y-2">
+            {adjustmentLogs.map(log => (
+              <div key={log.id} className="rounded-lg border border-amber-100 bg-amber-50/70 px-3 py-2 text-[11px] text-slate-600">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-medium text-slate-700">{log.service_name} · {log.reason ?? `調整 ${log.quantity} 堂`}</span>
+                  <span className="shrink-0 text-slate-400">{fmtDateTime(log.created_at)}</span>
+                </div>
+                <p className="mt-1 text-slate-400">
+                  操作人：{log.actor_label} · 調整後可用 {log.available_after} 堂 · 已預約 {log.reserved_after} 堂 · 已使用 {log.used_after} 堂
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
       )}
 
       {saleOpen && (
@@ -415,6 +500,7 @@ function ClientDrawer({ client, open, onClose, onEdit, onDelete, onStatsRefresh 
   const [editMap,     setEditMap]     = useState<Record<string, { price: string; notes: string }>>({})
   const [priceErrors, setPriceErrors] = useState<Record<string, string>>({})
   const [savingId,    setSavingId]    = useState<string | null>(null)
+  const [voucherLoadError, setVoucherLoadError] = useState(false)
   // cancel inline confirm
   const [cancelTarget, setCancelTarget] = useState<string | null>(null)
   const notesTimers = useRef<Record<string, ReturnType<typeof setTimeout>>>({})
@@ -423,14 +509,36 @@ function ClientDrawer({ client, open, onClose, onEdit, onDelete, onStatsRefresh 
     if (!client) return
     supabase
       .rpc('get_client_bookings', { p_client_id: client.id })
-      .then(({ data, error }) => {
+      .then(async ({ data, error }) => {
+        setVoucherLoadError(false)
         if (!error) {
           const list = (data as ClientBooking[]) ?? []
-          setBookings(list)
+          const bookingIds = list.map(booking => booking.id)
+          const redemptionMap = new Map<string, ClientBooking['voucher_status']>()
+          if (bookingIds.length) {
+            const { data: redemptionRows, error: redemptionError } = await supabase
+              .from('voucher_redemptions')
+              .select('booking_id, status, created_at')
+              .in('booking_id', bookingIds)
+              .order('created_at', { ascending: false })
+            setVoucherLoadError(Boolean(redemptionError))
+            for (const row of redemptionRows ?? []) {
+              if (!redemptionMap.has(row.booking_id)) {
+                redemptionMap.set(row.booking_id, row.status as ClientBooking['voucher_status'])
+              }
+            }
+          } else {
+            setVoucherLoadError(false)
+          }
+          const enrichedList = list.map(booking => ({
+            ...booking,
+            voucher_status: redemptionMap.get(booking.id) ?? null,
+          }))
+          setBookings(enrichedList)
           // 初始化 editMap（不覆蓋用戶正在編輯的）
           setEditMap(prev => {
             const next = { ...prev }
-            list.forEach(b => {
+            enrichedList.forEach(b => {
               if (!next[b.id]) {
                 next[b.id] = { price: String(b.price), notes: b.notes ?? '' }
               }
@@ -654,6 +762,11 @@ function ClientDrawer({ client, open, onClose, onEdit, onDelete, onStatsRefresh 
                       <div className="flex items-center gap-2 shrink-0">
                         <div className="flex flex-col items-end gap-1">
                           <Badge variant={cfg.variant}>{cfg.label}</Badge>
+                          {b.voucher_status && (
+                            <Badge variant={b.voucher_status === 'redeemed' ? 'green' : b.voucher_status === 'reserved' ? 'indigo' : 'slate'}>
+                              {b.voucher_status === 'redeemed' ? '商品券已核銷' : b.voucher_status === 'reserved' ? '商品券已預約' : '商品券已釋放'}
+                            </Badge>
+                          )}
                           <span className="text-xs font-semibold text-slate-600">
                             {b.price > 0 ? fmtMoney(b.price) : '免費'}
                           </span>
@@ -677,6 +790,10 @@ function ClientDrawer({ client, open, onClose, onEdit, onDelete, onStatsRefresh 
                           時長：{b.service_duration} 分鐘
                           {b.buffer_minutes > 0 && ` · 緩衝 ${b.buffer_minutes} 分鐘`}
                         </p>
+
+                        {voucherLoadError && (
+                          <p className="text-xs text-amber-600">商品券使用狀態暫時無法載入</p>
+                        )}
 
                         {/* 價格 */}
                         {isEditable ? (
