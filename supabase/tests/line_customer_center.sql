@@ -204,8 +204,8 @@ SELECT extensions.is(
     '3888888001',
     'U11111111111111111111111111111111'
   ) #>> '{vouchers,0,items,0,availableQuantity}',
-  '3',
-  '商品券正確扣除已保留與已使用堂數'
+  '4',
+  '商品券可用堂數只扣除已使用堂數'
 );
 
 SELECT extensions.is(
