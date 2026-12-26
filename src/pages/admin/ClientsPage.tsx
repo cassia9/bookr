@@ -738,7 +738,7 @@ function ClientDrawer({ client, open, onClose, onEdit, onDelete, onStatsRefresh 
                           <Badge variant={cfg.variant}>{cfg.label}</Badge>
                           {b.voucher_status && (
                             <Badge variant={b.voucher_status === 'redeemed' ? 'green' : b.voucher_status === 'reserved' ? 'indigo' : 'slate'}>
-                              {b.voucher_status === 'redeemed' ? '商品券已核銷' : b.voucher_status === 'reserved' ? '商品券已預約' : '商品券已釋放'}
+                              {b.voucher_status === 'redeemed' ? '商品券已核銷' : b.voucher_status === 'reserved' ? '商品券已套用' : '商品券已釋放'}
                             </Badge>
                           )}
                           <span className="text-xs font-semibold text-slate-600">
