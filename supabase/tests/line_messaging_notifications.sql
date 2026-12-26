@@ -719,8 +719,8 @@ SELECT extensions.is(
 
 SELECT extensions.is(
   (SELECT voucher_service_remaining FROM claimed_line_jobs),
-  4,
-  'Worker 工作包含保留後的該課程剩餘堂數'
+  5,
+  'Worker 工作包含尚未核銷的該課程剩餘堂數'
 );
 
 SELECT extensions.ok(
