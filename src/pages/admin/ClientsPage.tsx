@@ -347,20 +347,6 @@ function ClientVoucherSection({ client, active }: { client: ClientStat; active: 
     && (!voucher.expires_on || voucher.expires_on >= today)
     && voucher.client_voucher_items.some(item => getAvailableQuantity(item) > 0)
   ))
-  const accountingVouchers = vouchers.filter(voucher => voucher.status === 'active')
-  const purchasedSessions = accountingVouchers.reduce((sum, voucher) => (
-    sum + voucher.client_voucher_items.reduce((itemSum, item) => itemSum + item.total_quantity, 0)
-  ), 0)
-  const usedSessions = accountingVouchers.reduce((sum, voucher) => (
-    sum + voucher.client_voucher_items.reduce((itemSum, item) => itemSum + item.used_quantity, 0)
-  ), 0)
-  const unusedSessions = Math.max(purchasedSessions - usedSessions, 0)
-  const availableSessions = usableVouchers.reduce((sum, voucher) => (
-    sum + voucher.client_voucher_items.reduce(
-      (itemSum, item) => itemSum + getAvailableQuantity(item),
-      0,
-    )
-  ), 0)
   const activeProducts = products.filter(product => product.active && !product.deleted_at)
 
   return (
@@ -370,12 +356,6 @@ function ClientVoucherSection({ client, active }: { client: ClientStat; active: 
           <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#668B32]">
             <Gift size={14} /> 商品券
           </p>
-          <div className="mt-1 flex items-baseline gap-3 font-mono text-sm font-bold text-slate-900">
-            <span>已使用 {usedSessions} 堂</span>
-            <span className="text-slate-300">＋</span>
-            <span>未使用 {unusedSessions} 堂</span>
-          </div>
-          <p className="mt-0.5 text-xs text-slate-400">合計購買 {purchasedSessions} 堂 · 目前可預約 {availableSessions} 堂</p>
         </div>
         <Button
           size="sm"
@@ -391,31 +371,19 @@ function ClientVoucherSection({ client, active }: { client: ClientStat; active: 
       ) : usableVouchers.length ? (
         <div className="mt-4 space-y-2 border-t border-[#DDE8CB] pt-3">
           {usableVouchers.map(voucher => {
-            const remaining = voucher.client_voucher_items.reduce(
-              (sum, item) => sum + getAvailableQuantity(item),
+            const total = voucher.client_voucher_items.reduce(
+              (sum, item) => sum + item.total_quantity + item.adjustment_quantity,
               0,
             )
-            const reserved = voucher.client_voucher_items.reduce(
-              (sum, item) => sum + item.reserved_quantity,
+            const used = voucher.client_voucher_items.reduce(
+              (sum, item) => sum + item.used_quantity,
               0,
             )
+            const remaining = Math.max(total - used, 0)
             return (
               <div key={voucher.id} className="rounded-xl bg-white px-3 py-2.5 shadow-sm">
                 <div className="flex items-center justify-between gap-3">
                   <p className="truncate text-sm font-medium text-slate-800">{voucher.product_name_snapshot}</p>
-                  <span className="shrink-0 font-mono text-xs font-semibold text-[#668B32]">
-                    已用 {voucher.client_voucher_items.reduce((sum, item) => sum + item.used_quantity, 0)} · 未用 {Math.max(
-                      voucher.client_voucher_items.reduce((sum, item) => sum + item.total_quantity, 0)
-                        - voucher.client_voucher_items.reduce((sum, item) => sum + item.used_quantity, 0),
-                      0,
-                    )}
-                  </span>
-                </div>
-                <div className="mt-1 flex items-end justify-between gap-2">
-                  <p className="text-[11px] text-slate-400">
-                    {reserved > 0 ? `${reserved} 堂已預約 · ` : ''}{remaining} 堂目前可預約 · {' '}
-                    {voucher.expires_on ? `有效至 ${voucher.expires_on}` : '永久有效'}
-                  </p>
                   {isAdmin && (
                     <Button
                       size="sm"
@@ -429,6 +397,12 @@ function ClientVoucherSection({ client, active }: { client: ClientStat; active: 
                     </Button>
                   )}
                 </div>
+                <p className="mt-1 font-mono text-xs font-semibold text-[#668B32]">
+                  已使用 {used} 堂 · 剩餘 {remaining} 堂 · 共 {total} 堂
+                </p>
+                <p className="mt-1 text-[11px] text-slate-400">
+                  {voucher.expires_on ? `有效至 ${voucher.expires_on}` : '永久有效'}
+                </p>
               </div>
             )
           })}
@@ -450,7 +424,7 @@ function ClientVoucherSection({ client, active }: { client: ClientStat; active: 
                   <span className="shrink-0 text-slate-400">{fmtDateTime(log.created_at)}</span>
                 </div>
                 <p className="mt-1 text-slate-400">
-                  操作人：{log.actor_label} · 調整後可用 {log.available_after} 堂 · 已預約 {log.reserved_after} 堂 · 已使用 {log.used_after} 堂
+                  操作人：{log.actor_label} · 調整後剩餘 {log.available_after} 堂 · 已使用 {log.used_after} 堂
                 </p>
               </div>
             ))}
