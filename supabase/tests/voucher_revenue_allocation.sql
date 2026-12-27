@@ -18,7 +18,7 @@ INSERT INTO auth.users (id, email, raw_user_meta_data)
 VALUES (
   '96100000-0000-0000-0000-000000000001',
   'voucher-revenue-admin@example.test',
-  '{"full_name":"票券營收管理員"}'::JSONB
+  '{"full_name":"票券營收管理員","bookr_invitation":true}'::JSONB
 );
 
 INSERT INTO public.users (id, email, full_name, role, store_id)
