@@ -483,8 +483,8 @@ SELECT extensions.is(
     WHERE item.service_id = '93000000-0000-0000-0000-000000000002'
       AND voucher.product_name_snapshot = '短效伸展單堂券'
   ),
-  1,
-  '未到場依已確認規則正式扣一堂'
+  0,
+  '未到場不核銷商品券'
 );
 
 SELECT extensions.is(
@@ -651,8 +651,8 @@ SELECT extensions.is(
     WHERE booking_id IS NOT NULL
       AND action IN ('reserved', 'released', 'redeemed')
   ),
-  2::BIGINT,
-  '只有商品券核銷會留下扣堂帳本紀錄'
+  1::BIGINT,
+  '未到場不新增商品券扣堂帳本紀錄'
 );
 
 RESET ROLE;

@@ -66,7 +66,7 @@ interface ClientBooking {
   practitioner_name: string
   service_name: string
   service_duration: number
-  voucher_status?: 'reserved' | 'redeemed' | 'released' | null
+  voucher_status?: 'reserved' | 'redeemed' | null
 }
 
 interface VoucherAdjustmentLog {
@@ -488,15 +488,25 @@ function ClientDrawer({ client, open, onClose, onEdit, onDelete, onStatsRefresh 
         if (!error) {
           const list = (data as ClientBooking[]) ?? []
           const bookingIds = list.map(booking => booking.id)
+          const bookingStatusMap = new Map(list.map(booking => [booking.id, booking.status]))
           const redemptionMap = new Map<string, ClientBooking['voucher_status']>()
           if (bookingIds.length) {
             const { data: redemptionRows, error: redemptionError } = await supabase
               .from('voucher_redemptions')
-              .select('booking_id, status, created_at')
+              .select('booking_id, status, created_at, id')
               .in('booking_id', bookingIds)
               .order('created_at', { ascending: false })
             setVoucherLoadError(Boolean(redemptionError))
-            for (const row of redemptionRows ?? []) {
+            const statusRank: Record<string, number> = { redeemed: 2, reserved: 1, released: 0 }
+            const orderedRows = [...(redemptionRows ?? [])].sort((a, b) => {
+              const rankDiff = (statusRank[b.status] ?? -1) - (statusRank[a.status] ?? -1)
+              if (rankDiff !== 0) return rankDiff
+              const createdDiff = new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+              return createdDiff !== 0 ? createdDiff : String(b.id).localeCompare(String(a.id))
+            })
+            for (const row of orderedRows) {
+              if (row.status !== 'reserved' && row.status !== 'redeemed') continue
+              if (bookingStatusMap.get(row.booking_id) === 'cancelled') continue
               if (!redemptionMap.has(row.booking_id)) {
                 redemptionMap.set(row.booking_id, row.status as ClientBooking['voucher_status'])
               }
@@ -737,8 +747,8 @@ function ClientDrawer({ client, open, onClose, onEdit, onDelete, onStatsRefresh 
                         <div className="flex flex-col items-end gap-1">
                           <Badge variant={cfg.variant}>{cfg.label}</Badge>
                           {b.voucher_status && (
-                            <Badge variant={b.voucher_status === 'redeemed' ? 'green' : b.voucher_status === 'reserved' ? 'indigo' : 'slate'}>
-                              {b.voucher_status === 'redeemed' ? '商品券已核銷' : b.voucher_status === 'reserved' ? '商品券已套用' : '商品券已釋放'}
+                            <Badge variant={b.voucher_status === 'redeemed' ? 'green' : 'indigo'}>
+                              {b.voucher_status === 'redeemed' ? '商品券已核銷' : '商品券已套用'}
                             </Badge>
                           )}
                           <span className="text-xs font-semibold text-slate-600">
