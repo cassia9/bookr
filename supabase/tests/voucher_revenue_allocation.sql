@@ -2,7 +2,7 @@ BEGIN;
 
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 
-SELECT extensions.plan(7);
+SELECT extensions.plan(9);
 
 INSERT INTO public.stores (
   id, name, booking_enabled, booking_confirmation_mode, timezone
@@ -173,6 +173,16 @@ SELECT extensions.is(
   '三筆預約會建立三筆待核銷關聯'
 );
 
+SELECT extensions.is(
+  (
+    SELECT price
+    FROM public.bookings
+    WHERE id = '96700000-0000-0000-0000-000000000001'
+  ),
+  333,
+  '套用商品券的預約金額按票券總額除以總堂數分攤'
+);
+
 UPDATE public.bookings
 SET status = 'completed'::public.booking_status
 WHERE id = '96700000-0000-0000-0000-000000000001';
@@ -213,6 +223,16 @@ SELECT extensions.is(
   ),
   335,
   '最後一堂補上零頭，避免總額誤差'
+);
+
+SELECT extensions.is(
+  (
+    SELECT price
+    FROM public.bookings
+    WHERE id = '96700000-0000-0000-0000-000000000003'
+  ),
+  335,
+  '最後一堂預約金額同步補上分攤零頭'
 );
 
 SELECT extensions.is(
