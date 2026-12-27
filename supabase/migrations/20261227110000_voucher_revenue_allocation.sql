@@ -578,7 +578,12 @@ AS $$
 $$;
 
 -- 客戶列表的總消費與平均消費也採用相同認列規則，避免與數據總覽不一致。
-CREATE OR REPLACE VIEW public.client_stats
+-- 部分既有環境的 client_stats 曾以不同欄位順序建立，直接 CREATE OR REPLACE
+-- 會被 PostgreSQL 拒絕（cannot change name of view column）。先重建 View，
+-- 確保欄位順序一致，再恢復 API 角色的讀取權限。
+DROP VIEW IF EXISTS public.client_stats;
+
+CREATE VIEW public.client_stats
 WITH (security_invoker = true) AS
 SELECT
   c.id,
@@ -619,6 +624,8 @@ LEFT JOIN public.bookings AS b
   ON b.client_id = c.id
 WHERE c.deleted_at IS NULL
 GROUP BY c.id;
+
+GRANT SELECT ON TABLE public.client_stats TO authenticated;
 
 COMMENT ON FUNCTION private.get_booking_revenue_amount(UUID, INTEGER)
   IS '回傳單筆預約的認列營收；已核銷商品券使用分攤金額，其他預約使用課程牌價';
