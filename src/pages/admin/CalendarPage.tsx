@@ -131,20 +131,28 @@ const STATUS_BADGE_VARIANT: Record<string, BadgeVariant> = {
   no_show:   'red',
 }
 
-const VOUCHER_STATUS_LABEL: Record<VoucherRedemption['status'], string> = {
+const VOUCHER_STATUS_LABEL: Record<'reserved' | 'redeemed', string> = {
   reserved: '商品券已套用',
   redeemed: '商品券已核銷',
-  released: '商品券已釋放',
+}
+
+function voucherStatusRank(status: VoucherRedemption['status']): number {
+  return status === 'redeemed' ? 2 : status === 'reserved' ? 1 : 0
 }
 
 function getActiveVoucherUsage(booking: Booking): VoucherRedemption | null {
-  return booking.voucher_redemptions.find(redemption =>
-    redemption.status === 'reserved' || redemption.status === 'redeemed'
-  ) ?? null
+  return [...booking.voucher_redemptions]
+    .filter(redemption => redemption.status === 'reserved' || redemption.status === 'redeemed')
+    .sort((a, b) => {
+      const statusDiff = voucherStatusRank(b.status) - voucherStatusRank(a.status)
+      if (statusDiff !== 0) return statusDiff
+      const createdDiff = new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+      return createdDiff !== 0 ? createdDiff : b.id.localeCompare(a.id)
+    })[0] ?? null
 }
 
 function getDisplayVoucherUsage(booking: Booking): VoucherRedemption | null {
-  return getActiveVoucherUsage(booking) ?? booking.voucher_redemptions[0] ?? null
+  return getActiveVoucherUsage(booking)
 }
 
 // ── 主元件 ────────────────────────────────────────────────────────────────────
@@ -282,7 +290,6 @@ export default function CalendarPage({
       .lte('start_time', end.toISOString())
       .order('start_time')
       .order('created_at', { referencedTable: 'voucher_redemptions', ascending: false })
-      .limit(1, { referencedTable: 'voucher_redemptions' })
 
     if (selectedPractitionerId) {
       query = query.eq('practitioner_id', selectedPractitionerId)
@@ -485,7 +492,7 @@ export default function CalendarPage({
 
   // ── Modal 開啟 ──────────────────────────────────────────────────────────────
 
-  function openModal(booking: Booking) {
+  async function openModal(booking: Booking) {
     setModalBooking(booking)
     setEditPractitionerId(booking.practitioner_id)
     setEditServiceId(booking.service_id)
@@ -496,9 +503,35 @@ export default function CalendarPage({
     setEditNotes(booking.notes ?? '')
     setShowCancelConfirm(false)
     setShowReopenConfirm(false)
-    const activeVoucher = getActiveVoucherUsage(booking)
+    const refreshed = await refreshBookingVoucher(booking.id, booking)
+    const currentBooking = refreshed ?? booking
+    const activeVoucher = getActiveVoucherUsage(currentBooking)
     setVoucherChoice(activeVoucher?.client_voucher_item_id ?? 'none')
-    void loadVoucherOptions(booking)
+    await loadVoucherOptions(currentBooking)
+
+    // 商品券可能在客戶資料頁被人工調整或作廢；開啟預約時重新確認，
+    // 若原本套用的券已無法使用，明確解除這筆預約的套用關聯。
+    if (isEditable(currentBooking.status) && activeVoucher) {
+      const eligible = await getEligibleClientVoucherItems(
+        currentBooking.client_id,
+        currentBooking.service_id,
+        format(parseISO(currentBooking.start_time), 'yyyy-MM-dd'),
+      )
+      if (!eligible.some(item => item.itemId === activeVoucher.client_voucher_item_id)) {
+        const { error } = await supabase.rpc('set_booking_voucher', {
+          p_booking_id: currentBooking.id,
+          p_use_voucher: false,
+          p_client_voucher_item_id: null,
+        })
+        if (error) {
+          console.error('解除失效商品券套用失敗', error)
+        } else {
+          const afterUnapply = await refreshBookingVoucher(currentBooking.id, currentBooking)
+          setVoucherChoice(getActiveVoucherUsage(afterUnapply ?? currentBooking)?.client_voucher_item_id ?? 'none')
+          toast.info('商品券已更新', '原本套用的商品券已無可用堂數，這次預約改為不使用商品券。')
+        }
+      }
+    }
   }
 
   function closeModal() {
@@ -536,7 +569,6 @@ export default function CalendarPage({
       `)
       .eq('id', bookingId)
       .order('created_at', { referencedTable: 'voucher_redemptions', ascending: false })
-      .limit(1, { referencedTable: 'voucher_redemptions' })
       .single()
 
     if (error) {
@@ -574,7 +606,11 @@ export default function CalendarPage({
       setVoucherSaving(false)
       toast.error(
         '商品券更新失敗',
-        error.message.includes('VOUCHER_NOT_ELIGIBLE') ? '此商品券已不適用或餘額不足' : error.message,
+        error.message.includes('VOUCHER_NO_LONGER_ELIGIBLE')
+          ? '原本套用的商品券已失效，請重新選擇或改為不使用商品券'
+          : error.message.includes('VOUCHER_NOT_ELIGIBLE')
+            ? '此商品券已不適用或餘額不足'
+            : error.message,
       )
       return
     }
@@ -619,7 +655,12 @@ export default function CalendarPage({
     const end   = new Date(start.getTime() + (svc?.duration_minutes ?? 60) * 60000)
 
     setSaving(true)
-    const { data, error } = await supabase.rpc('upsert_booking', {
+    const voucherMode = voucherChoice === 'none'
+      ? 'none'
+      : voucherChoice === 'auto'
+        ? 'auto'
+        : 'specific'
+    const { data, error } = await supabase.rpc('upsert_booking_with_voucher', {
       p_booking_id:      modalBooking.id,
       p_client_id:       modalBooking.client_id,
       p_practitioner_id: pId,
@@ -630,10 +671,20 @@ export default function CalendarPage({
       p_notes:           notes.trim() || null,
       p_store_id:        storeId,
       p_price:           price,
+      p_voucher_mode:    voucherMode,
+      p_client_voucher_item_id: voucherMode === 'specific' ? voucherChoice : null,
     })
     setSaving(false)
 
-    if (error) { toast.error('儲存失敗', error.message); return }
+    if (error) {
+      toast.error(
+        '儲存失敗',
+        error.message.includes('VOUCHER_NO_LONGER_ELIGIBLE')
+          ? '商品券已失效，請重新開啟預約後選擇其他商品券或改為不使用'
+          : error.message,
+      )
+      return
+    }
 
     const result = data as {
       ok: boolean
@@ -1491,15 +1542,11 @@ export default function CalendarPage({
                   label: `${option.productName} · 可用 ${option.availableQuantity} 堂`,
                 })),
               ]
-              const isReleased = displayVoucher?.status === 'released'
-
               return (
                 <div className={cn(
                   'rounded-2xl border px-4 py-3.5',
                   activeVoucher
                     ? 'border-lime-200 bg-lime-50/80'
-                    : isReleased
-                    ? 'border-stone-200 bg-stone-50'
                     : 'border-slate-200 bg-white',
                 )}>
                   <div className="flex items-start gap-3">
@@ -1515,7 +1562,9 @@ export default function CalendarPage({
                         {displayVoucher && (
                           <span className={cn(
                             'rounded-full px-2 py-0.5 text-[11px] font-semibold',
-                            activeVoucher ? 'bg-lime-200 text-lime-900' : 'bg-stone-200 text-stone-600',
+                            displayVoucher.status === 'redeemed'
+                              ? 'bg-lime-200 text-lime-900'
+                              : 'bg-indigo-100 text-indigo-700',
                           )}>
                             {VOUCHER_STATUS_LABEL[displayVoucher.status]}
                           </span>
@@ -1528,9 +1577,6 @@ export default function CalendarPage({
                             {productName ?? '商品券'}
                           </p>
                           {serviceName && <p className="mt-0.5 text-xs text-slate-500">對應課程：{serviceName}</p>}
-                          {isReleased && (
-                            <p className="mt-1 text-xs text-stone-500">目前未使用商品券；先前保留的堂數已退回。</p>
-                          )}
                         </div>
                       ) : (
                         <p className="mt-1.5 text-sm text-slate-600">本次未使用商品券。</p>

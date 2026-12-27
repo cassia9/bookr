@@ -156,6 +156,7 @@ export default function NewBookingModal({
   const [saving, setSaving] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [voucherChoice, setVoucherChoice] = useState<'auto' | 'none' | string>('auto')
+  const [currentVoucherItemId, setCurrentVoucherItemId] = useState<string | null>(null)
   const [voucherOptions, setVoucherOptions] = useState<EligibleVoucherItem[]>([])
   const [vouchersLoading, setVouchersLoading] = useState(false)
   const [repeatEnabled, setRepeatEnabled] = useState(false)
@@ -176,7 +177,8 @@ export default function NewBookingModal({
       if (!active) return
       setForm(makeEmpty())
       setErrors({})
-      setVoucherChoice('auto')
+      setVoucherChoice(mode === 'edit' ? 'none' : 'auto')
+      setCurrentVoucherItemId(null)
       setVoucherOptions([])
       setRepeatEnabled(false)
       setRepeatIntervalWeeks(1)
@@ -189,7 +191,36 @@ export default function NewBookingModal({
       recurrenceIdempotencyKey.current = crypto.randomUUID()
     })
     return () => { active = false }
-  }, [open, makeEmpty])
+  }, [open, makeEmpty, mode])
+
+  // 編輯既有預約時，先讀取目前實際套用的商品券，避免表單預設值把原本關聯靜默改掉。
+  useEffect(() => {
+    let active = true
+    if (!open || mode !== 'edit' || !initialBooking) return () => { active = false }
+
+    void supabase
+      .from('voucher_redemptions')
+      .select('id, client_voucher_item_id, status, created_at')
+      .eq('booking_id', initialBooking.id)
+      .in('status', ['reserved', 'redeemed'])
+      .order('created_at', { ascending: false })
+      .then(({ data, error }) => {
+        if (!active || error) return
+        const current = [...(data ?? [])]
+          .sort((a, b) => {
+            const statusRank = (status: string) => status === 'redeemed' ? 2 : 1
+            const rankDiff = statusRank(b.status) - statusRank(a.status)
+            if (rankDiff !== 0) return rankDiff
+            const createdDiff = new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+            return createdDiff !== 0 ? createdDiff : String(b.id).localeCompare(String(a.id))
+          })[0]
+        const itemId = current?.client_voucher_item_id ?? null
+        setCurrentVoucherItemId(itemId)
+        setVoucherChoice(itemId ?? 'none')
+      })
+
+    return () => { active = false }
+  }, [initialBooking, mode, open])
 
   const selectedService = services.find(s => s.id === form.service_id)
   const selectedVoucher = voucherOptions.find(option => option.itemId === voucherChoice) ?? null
@@ -244,11 +275,17 @@ export default function NewBookingModal({
       .then(options => {
         if (!active) return
         setVoucherOptions(options)
-        setVoucherChoice(current => (
-          current !== 'auto' && current !== 'none' && !options.some(option => option.itemId === current)
+        setVoucherChoice(current => {
+          if (mode === 'edit') {
+            if (currentVoucherItemId && options.some(option => option.itemId === currentVoucherItemId)) {
+              return currentVoucherItemId
+            }
+            return currentVoucherItemId ? 'none' : current
+          }
+          return current !== 'auto' && current !== 'none' && !options.some(option => option.itemId === current)
             ? 'auto'
             : current
-        ))
+        })
       })
       .catch(() => {
         if (active) setVoucherOptions([])
@@ -258,7 +295,7 @@ export default function NewBookingModal({
       })
 
     return () => { active = false }
-  }, [open, form.client_id, form.service_id, form.date])
+  }, [currentVoucherItemId, open, form.client_id, form.service_id, form.date, mode])
 
   useEffect(() => {
     let active = true
@@ -428,8 +465,10 @@ export default function NewBookingModal({
         setOverrideReasonError('')
         return
       }
-      const message = error.message.includes('VOUCHER_NOT_ELIGIBLE_OR_NO_BALANCE')
-        ? '商品券已過期、餘額不足或不適用此課程，請重新選擇'
+      const message = error.message.includes('VOUCHER_NO_LONGER_ELIGIBLE')
+        ? '原本套用的商品券已失效，請重新選擇或改為不使用商品券'
+        : error.message.includes('VOUCHER_NOT_ELIGIBLE_OR_NO_BALANCE')
+          ? '商品券已過期、餘額不足或不適用此課程，請重新選擇'
         : error.message
       toast.error('操作失敗', message)
       return
