@@ -2,7 +2,7 @@ BEGIN;
 
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 
-SELECT extensions.plan(34);
+SELECT extensions.plan(35);
 
 INSERT INTO public.stores (
   id, name, booking_enabled, booking_confirmation_mode, timezone,
@@ -301,8 +301,22 @@ SELECT extensions.is(
         WHERE client_id = '92000000-0000-0000-0000-000000000001'
       )
   ),
-  1,
-  '建立符合資格的預約會保留一堂'
+  0,
+  '建立符合資格的預約不會保留堂數'
+);
+
+SELECT extensions.is(
+  (
+    SELECT used_quantity
+    FROM public.client_voucher_items
+    WHERE service_id = '93000000-0000-0000-0000-000000000001'
+      AND client_voucher_id = (
+        SELECT id FROM public.client_vouchers
+        WHERE client_id = '92000000-0000-0000-0000-000000000001'
+      )
+  ),
+  0,
+  '建立預約時也不會提前扣除堂數'
 );
 
 SELECT extensions.is(
@@ -316,7 +330,7 @@ SELECT extensions.is(
       AND status = 'reserved'
   ),
   1::BIGINT,
-  '預約只有一筆有效保留關聯'
+  '預約只有一筆有效商品券套用關聯'
 );
 
 UPDATE public.bookings
@@ -435,7 +449,7 @@ SELECT extensions.is(
       AND voucher.product_name_snapshot = '短效伸展單堂券'
   ),
   0,
-  '取消預約會釋放保留堂數'
+  '取消預約不會改變商品券堂數'
 );
 
 SELECT extensions.ok(
@@ -575,7 +589,7 @@ SELECT extensions.is(
       AND redemption.status = 'reserved'
   ),
   1::BIGINT,
-  '已驗證 LINE 預約會自動保留商品券'
+  '已驗證 LINE 預約會自動套用商品券'
 );
 
 SELECT SET_CONFIG(
@@ -637,8 +651,8 @@ SELECT extensions.is(
     WHERE booking_id IS NOT NULL
       AND action IN ('reserved', 'released', 'redeemed')
   ),
-  7::BIGINT,
-  '預約保留、釋放與兌換皆留下帳本紀錄'
+  2::BIGINT,
+  '只有商品券核銷會留下扣堂帳本紀錄'
 );
 
 RESET ROLE;

@@ -142,7 +142,7 @@ function BookingCard({ booking, i18n }: { booking: CustomerCenterBooking; i18n: 
       {booking.voucher && (
         <div className="mt-4 flex items-center gap-2 rounded-2xl bg-[#F7FAF1] px-3.5 py-3 text-xs font-medium text-[#64852E]">
           <TicketCheck size={15} />
-          {booking.voucher.status === 'redeemed' ? t('center.voucher.redeemed') : t('center.voucher.reserved')}
+          {booking.voucher.status === 'redeemed' ? t('center.voucher.redeemed') : t('center.voucher.applied')}
           {' '}「{booking.voucher.productName}」 {t('common.lessons', { count: 1 })}
         </div>
       )}
@@ -154,7 +154,6 @@ function VoucherCard({ voucher, i18n }: { voucher: CustomerCenterVoucher; i18n: 
   const { t, dateLocale, locale } = i18n
   const expired = Boolean(voucher.expiresOn && voucher.expiresOn < new Date().toLocaleDateString('en-CA'))
   const unavailable = voucher.status === 'voided' || expired
-  const available = voucher.items.reduce((sum, item) => sum + item.availableQuantity, 0)
 
   return (
     <article className={cn(
@@ -167,11 +166,11 @@ function VoucherCard({ voucher, i18n }: { voucher: CustomerCenterVoucher; i18n: 
         <div>
           <p className="text-[10px] font-semibold tracking-[0.18em] text-slate-400">BOOKR PASS</p>
           <h3 className="mt-1.5 text-lg font-semibold text-slate-900">{voucher.productName}</h3>
-          <p className="mt-1 font-mono text-sm font-semibold text-[#64852E]">
-            {unavailable
-              ? (voucher.status === 'voided' ? t('center.voucher.voided') : t('center.voucher.expired'))
-              : t('center.voucher.available', { count: available })}
-          </p>
+          {unavailable && (
+            <p className="mt-1 font-mono text-sm font-semibold text-slate-500">
+              {voucher.status === 'voided' ? t('center.voucher.voided') : t('center.voucher.expired')}
+            </p>
+          )}
         </div>
         <Gift size={22} className={unavailable ? 'text-slate-300' : 'text-[#75A438]'} />
       </div>
@@ -180,16 +179,16 @@ function VoucherCard({ voucher, i18n }: { voucher: CustomerCenterVoucher; i18n: 
 
       <div className="space-y-3">
         {voucher.items.map(item => {
-          const used = Math.max(0, item.totalQuantity - item.availableQuantity - item.reservedQuantity)
+          const used = Math.max(0, item.totalQuantity - item.availableQuantity)
           return (
             <div key={item.id}>
               <div className="mb-1.5 flex items-center justify-between gap-3 text-sm">
                 <span className="truncate text-slate-600">{item.serviceName}</span>
-                <span className="shrink-0 font-mono font-semibold text-slate-800">
-                  {t('common.lessons', { count: `${item.availableQuantity} / ${item.totalQuantity}` })}
+                <span className="shrink-0 font-mono text-xs font-semibold text-slate-700">
+                  {t('center.voucher.progress', { used, remaining: item.availableQuantity })}
                 </span>
               </div>
-              <div className="flex gap-1" aria-label={t('center.voucher.progress', { used, reserved: item.reservedQuantity })}>
+              <div className="flex gap-1" aria-label={t('center.voucher.progress', { used, remaining: item.availableQuantity })}>
                 {Array.from({ length: item.totalQuantity }, (_, index) => (
                   <span
                     key={index}
@@ -197,9 +196,7 @@ function VoucherCard({ voucher, i18n }: { voucher: CustomerCenterVoucher; i18n: 
                       'h-1.5 flex-1 rounded-full',
                       index < used
                         ? 'bg-slate-300'
-                        : index < used + item.reservedQuantity
-                          ? 'bg-[#D8BE87]'
-                          : 'bg-[#83B842]',
+                        : 'bg-[#83B842]',
                     )}
                   />
                 ))}

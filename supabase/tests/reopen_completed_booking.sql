@@ -189,8 +189,8 @@ SELECT extensions.is(
     FROM public.client_voucher_items
     WHERE id = 'a8000000-0000-0000-0000-000000000001'
   ),
-  1,
-  '商品券恢復為保留一堂'
+  0,
+  '撤銷完課後不會建立預約保留堂數'
 );
 
 SELECT extensions.is(
@@ -210,7 +210,7 @@ SELECT extensions.is(
     WHERE booking_id = 'a9000000-0000-0000-0000-000000000001'
   ),
   'reserved',
-  '預約商品券關聯恢復為保留狀態'
+  '預約商品券關聯恢復為待核銷狀態'
 );
 
 SELECT extensions.is(

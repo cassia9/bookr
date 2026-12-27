@@ -59,6 +59,18 @@ INSERT INTO public.practitioners (
   'c0000000-0000-0000-0000-000000000001'
 );
 
+-- 避免測試在台灣時間午夜前執行時，15 分鐘後跨到隔天而繞過「當日門檻」。
+-- 正常時段仍測試現在後 15 分鐘；跨日時改用剛過去的時間，穩定驗證拒絕路徑。
+CREATE TEMP TABLE lead_time_test_context ON COMMIT DROP AS
+SELECT CASE
+  WHEN (
+    (NOW() + INTERVAL '15 minutes') AT TIME ZONE 'Asia/Taipei'
+  )::DATE = (NOW() AT TIME ZONE 'Asia/Taipei')::DATE
+  THEN NOW() + INTERVAL '15 minutes'
+  ELSE NOW() - INTERVAL '1 minute'
+END AS too_soon_start_time;
+GRANT SELECT ON lead_time_test_context TO anon, service_role;
+
 SELECT extensions.is(
   (
     SELECT same_day_booking_lead_minutes
@@ -130,7 +142,7 @@ SELECT extensions.is(
     '0911000001',
     'c2000000-0000-0000-0000-000000000001',
     'c3000000-0000-0000-0000-000000000001',
-    NOW() + INTERVAL '15 minutes',
+    (SELECT too_soon_start_time FROM lead_time_test_context),
     NULL,
     'c0000000-0000-0000-0000-000000000001'
   ) ->> 'error',
@@ -147,7 +159,7 @@ SELECT extensions.is(
     '0911000002',
     'c2000000-0000-0000-0000-000000000001',
     'c3000000-0000-0000-0000-000000000001',
-    NOW() + INTERVAL '15 minutes',
+    (SELECT too_soon_start_time FROM lead_time_test_context),
     'c0000000-0000-0000-0000-000000000001',
     '1234567890',
     'U0123456789abcdef0123456789abcdef',

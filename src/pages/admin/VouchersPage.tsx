@@ -153,11 +153,7 @@ function voucherStatus(sale: VoucherSaleWithRelations) {
     (sum, item) => sum + getAvailableQuantity(item),
     0,
   )
-  const reserved = sale.client_voucher_items.reduce(
-    (sum, item) => sum + item.reserved_quantity,
-    0,
-  )
-  if (remaining === 0 && reserved === 0) return { label: '已用完', variant: 'slate' as const }
+  if (remaining === 0) return { label: '已用完', variant: 'slate' as const }
   return { label: '使用中', variant: 'green' as const }
 }
 
@@ -670,7 +666,7 @@ export default function VouchersPage() {
                     const status = voucherStatus(sale)
                     const total = sale.client_voucher_items.reduce((sum, item) => sum + item.total_quantity + item.adjustment_quantity, 0)
                     const used = sale.client_voucher_items.reduce((sum, item) => sum + item.used_quantity, 0)
-                    const reserved = sale.client_voucher_items.reduce((sum, item) => sum + item.reserved_quantity, 0)
+                    const remaining = Math.max(total - used, 0)
                     return (
                       <tr key={sale.id} className="hover:bg-slate-50">
                         <td className="px-5 py-4">
@@ -684,8 +680,8 @@ export default function VouchersPage() {
                           </div>
                         </td>
                         <td className="px-5 py-4">
-                          <p className="font-mono text-sm font-semibold text-slate-800">已用 {used} / {total}</p>
-                          <p className="mt-0.5 text-xs text-slate-400">另有 {reserved} 堂已預約</p>
+                          <p className="font-mono text-sm font-semibold text-slate-800">已使用 {used} 堂 · 剩餘 {remaining} 堂</p>
+                          <p className="mt-0.5 text-xs text-slate-400">共 {total} 堂</p>
                         </td>
                         <td className="px-5 py-4 font-mono text-sm font-medium text-slate-800">{money(sale.paid_amount)}</td>
                         <td className="px-5 py-4 text-sm text-slate-500">

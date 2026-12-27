@@ -678,7 +678,7 @@ export default function GanttPage({
                     商品券 · {voucher.client_voucher_item?.client_voucher?.product_name_snapshot ?? '已套用商品券'}
                   </p>
                   <p className="text-lime-700">
-                    {voucher.status === 'redeemed' ? '已扣除 1 堂' : '已保留 1 堂'}
+                    {voucher.status === 'redeemed' ? '商品券已核銷' : '商品券已套用'}
                   </p>
                 </div>
               )

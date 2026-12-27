@@ -132,9 +132,9 @@ const STATUS_BADGE_VARIANT: Record<string, BadgeVariant> = {
 }
 
 const VOUCHER_STATUS_LABEL: Record<VoucherRedemption['status'], string> = {
-  reserved: '已保留 1 堂',
-  redeemed: '已扣除 1 堂',
-  released: '已釋放',
+  reserved: '商品券已套用',
+  redeemed: '商品券已核銷',
+  released: '商品券已釋放',
 }
 
 function getActiveVoucherUsage(booking: Booking): VoucherRedemption | null {

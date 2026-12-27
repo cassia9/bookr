@@ -262,5 +262,5 @@ export async function adjustClientVoucherItem(
 
 export function getAvailableQuantity(item: ClientVoucherItem): number {
   return item.total_quantity + item.adjustment_quantity
-    - item.reserved_quantity - item.used_quantity
+    - item.used_quantity
 }
