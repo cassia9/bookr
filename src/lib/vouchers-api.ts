@@ -30,6 +30,12 @@ export interface EligibleVoucherItem {
   productName: string
   serviceName: string
   availableQuantity: number
+  /** 商品券實收總額（僅供預約分攤預覽） */
+  paidAmount: number
+  /** 商品券原始總堂數（不含人工調整堂數） */
+  totalQuantity: number
+  /** 商品券實收總額按原始總堂數取整數商 */
+  estimatedUnitAmount: number
   expiresOn: string | null
   purchasedOn: string
 }
@@ -217,17 +223,31 @@ export async function getEligibleClientVoucherItems(
       && voucher.purchased_on <= bookingDate
       && (!voucher.expires_on || voucher.expires_on >= bookingDate)
     ))
-    .flatMap(voucher => voucher.client_voucher_items
-      .filter(item => item.service_id === serviceId && getAvailableQuantity(item) > 0)
-      .map(item => ({
-        itemId: item.id,
-        voucherId: voucher.id,
-        productName: voucher.product_name_snapshot,
-        serviceName: item.service_name_snapshot,
-        availableQuantity: getAvailableQuantity(item),
-        expiresOn: voucher.expires_on,
-        purchasedOn: voucher.purchased_on,
-      })))
+    .flatMap(voucher => {
+      const totalQuantity = voucher.client_voucher_items.reduce(
+        (sum, voucherItem) => sum + voucherItem.total_quantity,
+        0,
+      )
+      const paidAmount = voucher.paid_amount ?? 0
+      const estimatedUnitAmount = totalQuantity > 0
+        ? Math.floor(paidAmount / totalQuantity)
+        : 0
+
+      return voucher.client_voucher_items
+        .filter(item => item.service_id === serviceId && getAvailableQuantity(item) > 0)
+        .map(item => ({
+          itemId: item.id,
+          voucherId: voucher.id,
+          productName: voucher.product_name_snapshot,
+          serviceName: item.service_name_snapshot,
+          availableQuantity: getAvailableQuantity(item),
+          paidAmount,
+          totalQuantity,
+          estimatedUnitAmount,
+          expiresOn: voucher.expires_on,
+          purchasedOn: voucher.purchased_on,
+        }))
+    })
     .sort((left, right) => (
       (left.expiresOn ?? '9999-12-31').localeCompare(right.expiresOn ?? '9999-12-31')
       || left.purchasedOn.localeCompare(right.purchasedOn)
