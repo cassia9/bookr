@@ -376,6 +376,7 @@ export interface Database {
           reserved_at: string
           redeemed_at: string | null
           released_at: string | null
+          recognized_amount: number | null
           created_at: string
           updated_at: string
         }
