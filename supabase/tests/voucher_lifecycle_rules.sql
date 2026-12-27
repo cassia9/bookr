@@ -2,7 +2,7 @@ BEGIN;
 
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 
-SELECT extensions.plan(14);
+SELECT extensions.plan(16);
 
 INSERT INTO public.stores (
   id, name, booking_enabled, booking_confirmation_mode, timezone,
@@ -215,6 +215,36 @@ SELECT extensions.is(
   0::BIGINT,
   '生命週期內不因修改預約產生釋放狀態'
 );
+
+UPDATE public.bookings
+SET status = 'cancelled'::public.booking_status
+WHERE notes = '生命週期預約已調整時間';
+
+SELECT extensions.is(
+  (
+    SELECT COUNT(*)
+    FROM public.voucher_redemptions
+    WHERE booking_id = (SELECT id FROM public.bookings WHERE notes = '生命週期預約已調整時間')
+      AND status = 'released'
+  ),
+  0::BIGINT,
+  '取消預約不產生 released 狀態'
+);
+
+SELECT extensions.is(
+  (
+    SELECT COUNT(*)
+    FROM public.voucher_redemptions
+    WHERE booking_id = (SELECT id FROM public.bookings WHERE notes = '生命週期預約已調整時間')
+      AND status = 'reserved'
+  ),
+  1::BIGINT,
+  '取消預約保留原商品券套用關聯'
+);
+
+UPDATE public.bookings
+SET status = 'confirmed'::public.booking_status
+WHERE notes = '生命週期預約已調整時間';
 
 SELECT extensions.is(
   public.adjust_client_voucher_item(
