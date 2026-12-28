@@ -32,7 +32,7 @@ function validJob(
     practitioner_name: "林老師",
     start_time: "2026-08-22T06:00:00.000Z",
     booking_status: "confirmed",
-    store_name: "Bookr",
+    store_name: "時運翡翠",
     store_timezone: "Asia/Taipei",
     voucher_product_name: null,
     voucher_service_remaining: null,
@@ -117,6 +117,10 @@ Deno.test("Worker 組版發送並完成有效確認通知", async () => {
   assert(
     serializedMessage.includes('"type":"flex"'),
     "預約通知應使用 Flex Message",
+  );
+  assert(
+    serializedMessage.includes("時運翡翠 · 預約通知"),
+    "預約通知卡片標題應顯示店家名稱",
   );
   assert(serializedMessage.includes("14:00"), "訊息應使用店家時區");
 });
