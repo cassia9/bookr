@@ -224,6 +224,8 @@ export default function NewBookingModal({
 
   const selectedService = services.find(s => s.id === form.service_id)
   const selectedVoucher = voucherOptions.find(option => option.itemId === voucherChoice) ?? null
+  const activeVoucher = voucherChoice === 'auto' ? voucherOptions[0] ?? null : selectedVoucher
+  const voucherUnitAmount = activeVoucher?.estimatedUnitAmount ?? null
   const effectiveRepeatCount = useMemo(() => recurrenceCount(
     form.date,
     repeatIntervalWeeks,
@@ -373,7 +375,9 @@ export default function NewBookingModal({
     if (!form.service_id)      e.service_id      = '請選擇課程'
     if (!form.date)            e.date            = '請選擇日期'
     if (!form.time)            e.time            = '請選擇時間'
-    const price = form.price === '' ? null : parseIntegerInput(form.price)
+    const price = voucherUnitAmount !== null
+      ? voucherUnitAmount
+      : form.price === '' ? null : parseIntegerInput(form.price)
     if (form.price !== '' && (price === null || price > 999999)) {
       e.price = '實收金額必須是 0–999,999 之間的整數'
     }
@@ -401,7 +405,9 @@ export default function NewBookingModal({
     }
     setSaving(true)
 
-    const price = form.price === '' ? null : parseIntegerInput(form.price)
+    const price = voucherUnitAmount !== null
+      ? voucherUnitAmount
+      : form.price === '' ? null : parseIntegerInput(form.price)
 
     const start = new Date(`${form.date}T${form.time}`)
     const end   = new Date(start.getTime() + (selectedService?.duration_minutes ?? 60) * 60000)
@@ -813,8 +819,15 @@ export default function NewBookingModal({
             <label className="text-sm font-medium text-slate-700 flex items-center gap-1.5">
               <DollarSign size={14} strokeWidth={1.5} className="text-slate-400" />
               實收金額
+              {voucherUnitAmount !== null && (
+                <span className="ml-1.5 font-normal text-lime-700">
+                  （商品券分攤 NT$ {voucherUnitAmount.toLocaleString()}／堂）
+                </span>
+              )}
             </label>
-            {selectedService && form.price !== String(selectedService.price) && (
+            {selectedService
+              && voucherUnitAmount === null
+              && form.price !== String(selectedService.price) && (
               <button
                 type="button"
                 onClick={() => setForm(f => ({ ...f, price: String(selectedService.price) }))}
@@ -827,17 +840,26 @@ export default function NewBookingModal({
           <Input
             type="text"
             inputMode="numeric"
-            value={form.price}
+            value={voucherUnitAmount !== null ? String(voucherUnitAmount) : form.price}
+            disabled={voucherUnitAmount !== null}
             onChange={e => {
               setForm(f => ({ ...f, price: e.target.value }))
               setErrors(current => ({ ...current, price: '' }))
             }}
             placeholder={selectedService ? String(selectedService.price) : '0'}
             prefix={<span className="text-xs font-semibold">NT$</span>}
-            suffix={form.price === '0' ? <span className="text-xs font-medium text-amber-500">免費</span> : undefined}
+            suffix={voucherUnitAmount === 0 || (voucherUnitAmount === null && form.price === '0')
+              ? <span className="text-xs font-medium text-amber-500">免費</span>
+              : undefined}
             error={Boolean(errors.price)}
           />
           {errors.price && <p className="mt-1.5 text-xs text-red-500">{errors.price}</p>}
+          {voucherUnitAmount !== null && activeVoucher && (
+            <p className="mt-1.5 pl-1 text-xs leading-5 text-lime-800">
+              商品券實收 NT$ {activeVoucher.paidAmount.toLocaleString()} ÷ {activeVoucher.totalQuantity} 堂；
+              完課時正式核銷，最後一堂會補上零頭。
+            </p>
+          )}
         </div>
 
         {/* 商品券 */}
