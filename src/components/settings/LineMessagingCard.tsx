@@ -63,6 +63,7 @@ interface MessagingConfigurationInput {
 interface LineMessagingCardProps {
   section?: 'connection' | 'notifications' | 'all'
   activeConnection: StoreChannelConnection | null
+  storeName: string
   messagingStatus: LineMessagingStatus | null
   webhookUrl: string
   isAdmin: boolean
@@ -219,6 +220,7 @@ function formatDate(value: string | null) {
 export default function LineMessagingCard({
   section = 'all',
   activeConnection,
+  storeName,
   messagingStatus,
   webhookUrl,
   isAdmin,
@@ -500,7 +502,7 @@ export default function LineMessagingCard({
                     <LineFlexPreview
                       type={row.type}
                       template={templates[row.type]}
-                      storeName={messagingStatus?.bot_display_name || '時運翡翠'}
+                      storeName={storeName}
                     />
                   </div>
                 </div>
@@ -564,7 +566,7 @@ function LineFlexPreview({
             color: style.headerText,
           }}>
             <div className="flex items-center justify-between gap-3 text-[10px] font-bold tracking-wide opacity-90">
-              <span>BOOKR · 預約通知</span>
+              <span>{`${storeName.trim() || 'BOOKR'} · 預約通知`}</span>
               <span>{style.status}</span>
             </div>
             <p className="mt-2 text-lg font-bold leading-tight">{style.title}</p>

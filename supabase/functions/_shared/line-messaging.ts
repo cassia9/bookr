@@ -161,6 +161,7 @@ export function buildLineBookingFlexMessage(
   const voucherName = values.voucher_name.trim();
   const voucherRemaining = values.voucher_remaining.trim();
   const recurrenceCount = Number(values.recurrence_count || 0);
+  const displayStoreName = values.store_name.trim() || "BOOKR";
 
   if (!altText) {
     throw new LineMessagingError(
@@ -184,7 +185,7 @@ export function buildLineBookingFlexMessage(
           contents: [
             {
               type: "text",
-              text: "BOOKR · 預約通知",
+              text: `${displayStoreName.slice(0, 80)} · 預約通知`,
               size: "xs",
               color: style.headerText,
               weight: "bold",
