@@ -363,6 +363,7 @@ function ChannelsSettings() {
   const [lineChannelId, setLineChannelId] = useState('')
   const [connectionHistory, setConnectionHistory] = useState<StoreChannelConnection[]>([])
   const [messagingStatus, setMessagingStatus] = useState<LineMessagingStatus | null>(null)
+  const [storeName, setStoreName] = useState('')
   const [testRecipients, setTestRecipients] = useState<LineTestRecipient[]>([])
   const [notificationSettings, setNotificationSettings] = useState<TransactionNotificationSettings>(
     DEFAULT_NOTIFICATION_SETTINGS,
@@ -388,7 +389,7 @@ function ChannelsSettings() {
     if (!storeId) return
     const { data: store, error: storeError } = await supabase
       .from('stores')
-      .select('liff_id, line_login_channel_id, booking_confirmation_mode, booking_enabled, store_code')
+      .select('name, liff_id, line_login_channel_id, booking_confirmation_mode, booking_enabled, store_code')
       .eq('id', storeId)
       .single()
 
@@ -398,6 +399,7 @@ function ChannelsSettings() {
       return
     }
 
+    setStoreName(store.name ?? '')
     setStoreCode(store.store_code ?? '')
     setConfirmMode((store.booking_confirmation_mode ?? 'manual') as 'manual' | 'auto')
     setBookingEnabled(store.booking_enabled ?? true)
@@ -852,6 +854,7 @@ function ChannelsSettings() {
           <LineMessagingCard
             section="connection"
             activeConnection={activeConnection}
+            storeName={storeName}
             messagingStatus={messagingStatus}
             webhookUrl={messagingStatus
               ? `${import.meta.env.VITE_SUPABASE_URL}${messagingStatus.webhook_path}`
@@ -882,6 +885,7 @@ function ChannelsSettings() {
         <LineMessagingCard
           section="notifications"
           activeConnection={activeConnection}
+          storeName={storeName}
           messagingStatus={messagingStatus}
           webhookUrl={messagingStatus
             ? `${import.meta.env.VITE_SUPABASE_URL}${messagingStatus.webhook_path}`
